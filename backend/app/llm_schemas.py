@@ -45,9 +45,9 @@ class ReviewPointProposal(BaseModel):
 
 class ReviewExtraction(BaseModel):
     sentiment_score: float  # -1 very negative, 0 mixed, 1 very positive; based only on the sources
-    summary: str  # at most two sentences
     pros: list[ReviewPointProposal]
     cons: list[ReviewPointProposal]
+    summary: str  # at most two sentences; last so that it is written after the points it restates
 
 
 class SpecExtraction(BaseModel):

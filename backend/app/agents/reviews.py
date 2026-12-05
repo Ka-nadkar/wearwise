@@ -115,9 +115,9 @@ def build_prompt(core: ProductCore, sources: Sequence[Source]) -> str:
 
 Below are {len(sources)} sources: review sites, forum threads, blog posts, or a shop page that may hold customer reviews. Fill in the schema using only what they say about THIS product.
 - sentiment_score: from -1 (very negative) to 1 (very positive), how buyers and reviewers feel about this product. 0 means mixed or unclear.
-- summary: at most two sentences on what reviewers agree about.
 - pros: up to {MAX_POINTS} strengths that buyers or reviewers mention. cons: up to {MAX_POINTS} weaknesses or complaints.
 - For each pro and con give text (at most 10 words), quote ({MIN_QUOTE_WORDS} to 30 words copied EXACTLY, word for word, from one source) and source_id (the number of that source). A quote shorter than {MIN_QUOTE_WORDS} words is thrown away, so copy a whole phrase or sentence, not a fragment.
+- summary: at most two sentences that restate only the pros and cons you listed.
 - Use opinions of buyers or independent reviewers only. Ignore the shop's or the brand's own marketing copy, and opinions about other products.
 - When the sources hold no real opinions, return empty lists and a sentiment_score of 0.
 
@@ -164,7 +164,12 @@ def sentiment(score: float, pros: Sequence[ReviewPoint], cons: Sequence[ReviewPo
 
 
 def verify_reviews(sources: Sequence[Source], extraction: ReviewExtraction) -> ReviewsPanel:
-    """Build the panel from the verified points only. Too few points means no summary at all."""
+    """Build the panel from the verified points only. Too few points means no summary at all.
+
+    The model's own summary is prose that code cannot check, so it is shown only when every point
+    the model proposed was verified. When some were dropped it may still be describing them, and
+    the panel says only what was checked: how many points, from how many sources.
+    """
     pros = verify_points(extraction.pros, sources)
     cons = verify_points(extraction.cons, sources)
     if len(pros) + len(cons) < MIN_POINTS:
@@ -172,7 +177,8 @@ def verify_reviews(sources: Sequence[Source], extraction: ReviewExtraction) -> R
     label, score = sentiment(extraction.sentiment_score, pros, cons)
     cited = {point.source_url for point in (*pros, *cons)}
     used = [ReviewSource(title=source.title[:160] or hostname(source.url), url=source.url) for source in sources if source.url in cited]
-    summary = _shorten(_clean(extraction.summary, 10_000), MAX_SUMMARY_CHARS) or (
+    everything_checked = len(pros) + len(cons) == len(extraction.pros) + len(extraction.cons)
+    summary = (_shorten(_clean(extraction.summary, 10_000), MAX_SUMMARY_CHARS) if everything_checked else "") or (
         f"{len(pros)} strengths and {len(cons)} drawbacks, quoted from {len(used)} "
         f"{'source' if len(used) == 1 else 'sources'}."
     )

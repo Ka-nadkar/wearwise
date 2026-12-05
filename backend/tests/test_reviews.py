@@ -227,6 +227,13 @@ def test_the_panel_lists_verified_points_and_only_the_sources_that_were_cited():
     assert panel.summary.startswith("Buyers like the leather")
 
 
+def test_the_models_summary_is_dropped_when_any_proposed_point_failed_the_check():
+    invented = point("Very light", "this quote is not anywhere on the page", 1)
+    panel = verify_reviews(SOURCES, extraction(pros=[*GOOD_PROS, invented]))
+    assert [p.text for p in panel.pros] == ["Durable thick leather", "Comfortable once broken in"]
+    assert panel.summary == "2 strengths and 2 drawbacks, quoted from 2 sources."  # not "Buyers like the leather ..."
+
+
 def test_an_empty_summary_is_replaced_by_one_built_from_the_checked_points():
     panel = verify_reviews(SOURCES, extraction(summary="  "))
     assert panel.summary == "2 strengths and 2 drawbacks, quoted from 2 sources."
