@@ -28,10 +28,17 @@ R = TypeVar("R")
 
 
 class TavilySearchClient:
-    """Web search and page extraction through Tavily."""
+    """Web search and page extraction through Tavily.
 
-    def __init__(self, api_key: str, client: Any | None = None) -> None:
+    Pages are read with Tavily's "advanced" extraction by default. The basic reader returns only
+    what the server sends, so on shops that build the page in the browser it misses the price and
+    the style code: Nike's product page came back with neither, and the same page read with the
+    advanced reader had both.
+    """
+
+    def __init__(self, api_key: str, client: Any | None = None, *, extract_depth: str = "advanced") -> None:
         self._client = client if client is not None else AsyncTavilyClient(api_key=api_key)
+        self._extract_depth = extract_depth
 
     async def search(
         self, query: str, *, max_results: int = 6, include_raw_content: bool = False
@@ -56,7 +63,9 @@ class TavilySearchClient:
         if not wanted:
             return {}
         response = await self._guard(
-            self._client.extract(urls=wanted, extract_depth="basic", format="markdown", include_images=True, timeout=45)
+            self._client.extract(
+                urls=wanted, extract_depth=self._extract_depth, format="markdown", include_images=True, timeout=60
+            )
         )
         results = response.get("results", [])
         by_key = {url_key(url): url for url in wanted}

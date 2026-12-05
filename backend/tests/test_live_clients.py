@@ -25,6 +25,7 @@ class FakeTavily:
         self.extract_response = extract_response or {}
         self.error = error
         self.search_options = None
+        self.extract_options = None
 
     async def search(self, query, **options):
         self.search_options = options
@@ -33,6 +34,7 @@ class FakeTavily:
         return self.search_response
 
     async def extract(self, urls, **options):
+        self.extract_options = options
         if self.error:
             raise self.error
         return self.extract_response
@@ -60,6 +62,14 @@ async def test_extract_keys_pages_by_the_requested_url_even_if_the_response_url_
     pages = await TavilySearchClient("key", client=fake).extract(["https://shop.example/p/1"])
     assert pages["https://shop.example/p/1"].text == "Linen shirt 39,90 €"
     assert pages["https://shop.example/p/1"].images == ("https://img/1.jpg",)
+
+
+async def test_pages_are_read_with_the_advanced_reader_unless_told_otherwise():
+    fake = FakeTavily(extract_response={"results": [{"url": "https://shop.example/p", "raw_content": "Linen shirt 39,90 €"}]})
+    await TavilySearchClient("key", client=fake).extract(["https://shop.example/p"])
+    assert fake.extract_options["extract_depth"] == "advanced"  # the basic reader misses prices on script-built pages
+    await TavilySearchClient("key", client=fake, extract_depth="basic").extract(["https://shop.example/p"])
+    assert fake.extract_options["extract_depth"] == "basic"
 
 
 async def test_extract_falls_back_to_request_order_when_nothing_failed():
