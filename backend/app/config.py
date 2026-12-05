@@ -18,8 +18,11 @@ from dotenv import load_dotenv
 APP_DIR = Path(__file__).resolve().parent
 REPO_ROOT = APP_DIR.parent.parent
 
-DEFAULT_MODEL = "gemini-3.8-flash"
-DEFAULT_FALLBACK_MODELS = ("gemini-3.7-flash", "gemini-3.5-flash")
+# Chosen by timing one structured answer per model on the same key: gemini-3.5-flash-lite 1.7 s,
+# 3.6-flash 3.5 s, 3.5-flash 5.4 s, but 3.8-flash 30 s and 3.7-flash 62 s (with 504s on long pages).
+# A pasted link fans out into four model calls, so the slow models made one analysis take minutes.
+DEFAULT_MODEL = "gemini-3.6-flash"
+DEFAULT_FALLBACK_MODELS = ("gemini-3.5-flash", "gemini-3.5-flash-lite")
 _SQLITE_PREFIX = "sqlite:///"
 
 
