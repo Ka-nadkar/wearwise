@@ -75,5 +75,14 @@ class RateLimited(ExternalServiceError):
     """A service refused the call because a quota or rate limit is used up."""
 
 
-class DemoDataMissing(Exception):
+class DemoDataMissing(ExternalServiceError):
     """Demo mode was asked for something that was never recorded."""
+
+    def __init__(
+        self,
+        message: str = (
+            "This demo only knows its sample products. Pick one of the examples, "
+            "or add your API keys to analyse any link."
+        ),
+    ) -> None:
+        super().__init__("demo", message)
