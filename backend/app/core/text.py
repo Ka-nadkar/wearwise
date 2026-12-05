@@ -106,7 +106,17 @@ def quote_supported(quote: str, source: str, *, min_words: int = 4, min_coverage
 
 
 _MARKDOWN_IMAGE = re.compile(r"!\[[^\]]*\]\([^)]*\)")
+_MARKDOWN_IMAGE_URL = re.compile(r"!\[[^\]]*\]\(\s*(https?://[^)\s]+)")
 _MARKDOWN_LINK = re.compile(r"\[([^\]]*)\]\([^)]*\)")
+
+
+def markdown_image_urls(markdown: str | None, *, limit: int) -> list[str]:
+    """The addresses of the pictures in a markdown page, in page order, each once, at most ``limit``.
+
+    Read before ``clean_page_text`` removes the pictures. An extraction service does not always
+    list a page's images separately, but they are always in the markdown.
+    """
+    return list(dict.fromkeys(_MARKDOWN_IMAGE_URL.findall(markdown or "")))[:limit]
 
 
 def clean_page_text(markdown: str | None) -> str:

@@ -115,7 +115,7 @@ async def test_recording_clips_text_and_replays_exactly_what_the_agents_saw(tmp_
     assert len(hits[0].raw_content) == limits.REVIEW_TEXT_CHARS
     assert len(pages[origin].text) == limits.ORIGIN_TEXT_CHARS
     assert len(pages["https://ok.example/other"].text) == limits.CANDIDATE_TEXT_CHARS
-    assert len(pages[origin].images) == 10
+    assert len(pages[origin].images) == limits.MAX_PAGE_IMAGES
 
     recording = build_recording(slug="s", label="S", url=origin, recorded_on="2026-12-05", search=search, llm=llm)
     (tmp_path / "s.json").write_text(json.dumps(recording), encoding="utf-8")

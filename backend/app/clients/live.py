@@ -19,8 +19,9 @@ from pydantic import ValidationError
 from tavily import AsyncTavilyClient
 from tavily import errors as tavily_errors
 
+from app import limits
 from app.clients.base import ExternalServiceError, ExtractedPage, RateLimited, SearchHit, T
-from app.core.text import clean_page_text
+from app.core.text import clean_page_text, markdown_image_urls
 from app.core.urls import url_key
 
 log = logging.getLogger(__name__)
@@ -74,9 +75,12 @@ class TavilySearchClient:
             requested = by_key.get(url_key(item.get("url", "")))
             if requested is None and len(results) == len(wanted):
                 requested = wanted[position]  # nothing failed, so the order is the request order
-            text = clean_page_text(item.get("raw_content"))
+            markdown = item.get("raw_content")
+            text = clean_page_text(markdown)
             if requested is not None and text:
-                pages[requested] = ExtractedPage(url=requested, text=text, images=tuple(item.get("images") or ()))
+                # Tavily's own list of images first, then every picture found in the markdown.
+                images = dict.fromkeys([*(item.get("images") or ()), *markdown_image_urls(markdown, limit=limits.MAX_PAGE_IMAGES)])
+                pages[requested] = ExtractedPage(url=requested, text=text, images=tuple(images)[: limits.MAX_PAGE_IMAGES])
         return pages
 
     @staticmethod

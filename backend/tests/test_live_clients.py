@@ -7,6 +7,7 @@ from google.genai import errors as genai_errors
 from pydantic import BaseModel
 from tavily import errors as tavily_errors
 
+from app import limits
 from app.clients.base import ExternalServiceError, RateLimited
 from app.clients.live import GeminiClient, TavilySearchClient
 
@@ -95,6 +96,24 @@ async def test_page_text_arrives_without_images_and_link_addresses():
     assert hits[0].raw_content == "Review Great"
     assert pages["https://shop.example/p"].text == "Men €99.99"
     assert pages["https://shop.example/p"].images == ("https://i.example/1.jpg",)  # the addresses still travel separately
+
+
+async def test_pictures_in_the_markdown_are_kept_when_tavily_lists_no_images():
+    fake = FakeTavily(
+        extract_response={"results": [{"url": "https://shop.example/p", "raw_content": "![a](https://i.example/1.jpg)\nSamba OG €99.99\n![b](https://i.example/2.jpg)", "images": []}]}
+    )
+    pages = await TavilySearchClient("key", client=fake).extract(["https://shop.example/p"])
+    assert pages["https://shop.example/p"].images == ("https://i.example/1.jpg", "https://i.example/2.jpg")
+
+
+async def test_tavilys_own_image_list_comes_first_without_repeats_and_is_capped():
+    markdown = "Samba OG €99.99\n" + "\n".join(f"![p](https://i.example/{n}.jpg)" for n in range(40))
+    fake = FakeTavily(
+        extract_response={"results": [{"url": "https://shop.example/p", "raw_content": markdown, "images": ["https://i.example/5.jpg", "https://cdn.example/main.jpg"]}]}
+    )
+    images = (await TavilySearchClient("key", client=fake).extract(["https://shop.example/p"]))["https://shop.example/p"].images
+    assert images[:3] == ("https://i.example/5.jpg", "https://cdn.example/main.jpg", "https://i.example/0.jpg")
+    assert len(images) == len(set(images)) == limits.MAX_PAGE_IMAGES
 
 
 async def test_a_page_that_is_nothing_but_pictures_counts_as_unreadable():

@@ -1,7 +1,7 @@
 """Tests for the text helpers that decide whether a claim is supported by its source."""
 import pytest
 
-from app.core.text import alnum, clean_page_text, fold, is_grounded, quote_supported, tokens
+from app.core.text import alnum, clean_page_text, fold, is_grounded, markdown_image_urls, quote_supported, tokens
 
 
 def test_fold_strips_accents_case_and_extra_whitespace():
@@ -97,3 +97,33 @@ def test_spacing_inside_a_line_is_tidied_but_prices_and_codes_survive():
 @pytest.mark.parametrize("empty", [None, "", "   \n \n", "![only](https://x.example/i.png)"])
 def test_nothing_in_means_nothing_out(empty):
     assert clean_page_text(empty) == ""
+
+
+# --- markdown_image_urls --------------------------------------------------------------------
+
+
+def test_picture_addresses_come_out_in_page_order_without_repeats():
+    markdown = (
+        "![Samba](https://a.example/1.jpg)\n[![Logo](https://a.example/logo.png)](https://a.example/)\n"
+        '![Samba again](https://a.example/1.jpg "title") text ![](https://a.example/2.webp)'
+    )
+    assert markdown_image_urls(markdown, limit=10) == [
+        "https://a.example/1.jpg",
+        "https://a.example/logo.png",
+        "https://a.example/2.webp",
+    ]
+
+
+def test_only_web_addresses_count_and_ordinary_links_are_not_pictures():
+    markdown = "![inline](data:image/png;base64,AAAA) ![local](/img/x.jpg) [a link](https://a.example/page) ![ok](https://a.example/ok.jpg)"
+    assert markdown_image_urls(markdown, limit=10) == ["https://a.example/ok.jpg"]
+
+
+def test_the_list_is_cut_at_the_limit():
+    markdown = "\n".join(f"![p](https://a.example/{n}.jpg)" for n in range(30))
+    assert markdown_image_urls(markdown, limit=5) == [f"https://a.example/{n}.jpg" for n in range(5)]
+
+
+@pytest.mark.parametrize("empty", [None, "", "no pictures here"])
+def test_no_markdown_pictures_means_an_empty_list(empty):
+    assert markdown_image_urls(empty, limit=10) == []

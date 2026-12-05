@@ -150,7 +150,7 @@ class RecordingSearchClient:
                 self.pages[url] = None
                 continue
             limit = limits.ORIGIN_TEXT_CHARS if url_key(url) == self._origin_key else limits.CANDIDATE_TEXT_CHARS
-            clipped = ExtractedPage(url=url, text=page.text[:limit], images=page.images[:10])
+            clipped = ExtractedPage(url=url, text=page.text[:limit], images=page.images[: limits.MAX_PAGE_IMAGES])
             self.pages[url] = {"text": clipped.text, "images": list(clipped.images)}
             result[url] = clipped
         return result
