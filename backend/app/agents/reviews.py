@@ -117,7 +117,7 @@ Below are {len(sources)} sources: review sites, forum threads, blog posts, or a 
 - sentiment_score: from -1 (very negative) to 1 (very positive), how buyers and reviewers feel about this product. 0 means mixed or unclear.
 - summary: at most two sentences on what reviewers agree about.
 - pros: up to {MAX_POINTS} strengths that buyers or reviewers mention. cons: up to {MAX_POINTS} weaknesses or complaints.
-- For each pro and con give text (at most 10 words), quote ({MIN_QUOTE_WORDS} to 30 words copied EXACTLY, word for word, from one source) and source_id (the number of that source).
+- For each pro and con give text (at most 10 words), quote ({MIN_QUOTE_WORDS} to 30 words copied EXACTLY, word for word, from one source) and source_id (the number of that source). A quote shorter than {MIN_QUOTE_WORDS} words is thrown away, so copy a whole phrase or sentence, not a fragment.
 - Use opinions of buyers or independent reviewers only. Ignore the shop's or the brand's own marketing copy, and opinions about other products.
 - When the sources hold no real opinions, return empty lists and a sentiment_score of 0.
 
