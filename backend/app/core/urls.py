@@ -88,3 +88,15 @@ def normalize_url(raw: str) -> str:
     )
     port = f":{parts.port}" if parts.port and parts.port not in (80, 443) else ""
     return urlunsplit((parts.scheme, host + port, parts.path or "/", urlencode(query), ""))
+
+
+def url_key(url: str) -> str:
+    """A key for asking "do these two links point at the same page?".
+
+    It is the normalised link, or the text itself when that is not a usable link. Unlike
+    ``normalize_url`` it never raises, so it is safe on whatever a search engine returns.
+    """
+    try:
+        return normalize_url(url)
+    except ValueError:
+        return url

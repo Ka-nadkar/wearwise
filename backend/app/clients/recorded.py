@@ -16,14 +16,7 @@ from typing import Any
 from app import limits
 from app.clients.base import DemoDataMissing, ExtractedPage, LLMClient, SearchClient, SearchHit, T
 from app.core.text import fold
-from app.core.urls import normalize_url
-
-
-def _page_key(url: str) -> str:
-    try:
-        return normalize_url(url)
-    except ValueError:
-        return url
+from app.core.urls import url_key
 
 
 def _query_key(query: str) -> str:
@@ -52,10 +45,10 @@ class Fixtures:
                 self._add(json.loads(path.read_text(encoding="utf-8")))
 
     def _add(self, recording: dict[str, Any]) -> None:
-        product_key = _page_key(recording["url"])
+        product_key = url_key(recording["url"])
         self.samples.append(SampleProduct(recording["slug"], recording["label"], recording["url"]))
         for url, page in recording.get("extract", {}).items():
-            self._pages[_page_key(url)] = (
+            self._pages[url_key(url)] = (
                 None if page is None else ExtractedPage(url=url, text=page["text"], images=tuple(page.get("images", ())))
             )
         for query, hits in recording.get("search", {}).items():
@@ -64,16 +57,16 @@ class Fixtures:
             self._answers[(task, product_key)] = answer
 
     def knows_page(self, url: str) -> bool:
-        return _page_key(url) in self._pages
+        return url_key(url) in self._pages
 
     def page(self, url: str) -> ExtractedPage | None:
-        return self._pages.get(_page_key(url))
+        return self._pages.get(url_key(url))
 
     def search(self, query: str) -> list[SearchHit] | None:
         return self._searches.get(_query_key(query))
 
     def answer(self, task: str, subject: str) -> dict[str, Any] | None:
-        return self._answers.get((task, _page_key(subject)))
+        return self._answers.get((task, url_key(subject)))
 
 
 class RecordedSearchClient:
@@ -128,7 +121,7 @@ class RecordingSearchClient:
 
     def __init__(self, inner: SearchClient, *, origin_url: str) -> None:
         self._inner = inner
-        self._origin_key = _page_key(origin_url)
+        self._origin_key = url_key(origin_url)
         self.searches: dict[str, list[dict[str, Any]]] = {}
         self.pages: dict[str, dict[str, Any] | None] = {}
 
@@ -156,7 +149,7 @@ class RecordingSearchClient:
             if page is None:
                 self.pages[url] = None
                 continue
-            limit = limits.ORIGIN_TEXT_CHARS if _page_key(url) == self._origin_key else limits.CANDIDATE_TEXT_CHARS
+            limit = limits.ORIGIN_TEXT_CHARS if url_key(url) == self._origin_key else limits.CANDIDATE_TEXT_CHARS
             clipped = ExtractedPage(url=url, text=page.text[:limit], images=page.images[:10])
             self.pages[url] = {"text": clipped.text, "images": list(clipped.images)}
             result[url] = clipped

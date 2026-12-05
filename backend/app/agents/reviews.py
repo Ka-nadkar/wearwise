@@ -15,7 +15,7 @@ from app import limits
 from app.agents.common import product_name
 from app.clients.base import LLMClient, SearchClient, SearchHit
 from app.core.text import quote_supported, tokens
-from app.core.urls import hostname, normalize_url, registered_domain
+from app.core.urls import hostname, registered_domain, url_key
 from app.llm_schemas import ReviewExtraction, ReviewPointProposal
 from app.schemas import ProductCore, ReviewPoint, ReviewSource, ReviewsPanel, Sentiment
 
@@ -56,13 +56,6 @@ class Source:
     kind: str
 
 
-def _key(url: str) -> str:
-    try:
-        return normalize_url(url)
-    except ValueError:
-        return url
-
-
 def _clean(value: str | None, limit: int) -> str:
     return re.sub(r"\s+", " ", value or "").strip()[:limit]
 
@@ -99,12 +92,12 @@ def collect_sources(core: ProductCore, page_text: str, hits: Iterable[SearchHit]
         sources.append(Source(1, core.url, core.title, excerpt, "the shop's own product page"))
         seen_domains.add(registered_domain(hostname(core.url)))
 
-    origin_key = _key(core.url)
+    origin_key = url_key(core.url)
     for hit in hits:
         if len(sources) == limits.MAX_REVIEW_SOURCES:
             break
         domain = registered_domain(hostname(hit.url))
-        if not domain or domain in seen_domains or _key(hit.url) == origin_key:
+        if not domain or domain in seen_domains or url_key(hit.url) == origin_key:
             continue
         text = (hit.raw_content or hit.content or "")[: limits.REVIEW_TEXT_CHARS].strip()
         if len(text) < limits.MIN_PAGE_CHARS:

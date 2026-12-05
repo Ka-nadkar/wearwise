@@ -19,7 +19,7 @@ from app.agents.common import product_name
 from app.clients.base import ExternalServiceError, ExtractedPage, LLMClient, SearchClient, SearchHit
 from app.core.matching import CandidateFacts, OriginFacts, score_candidate
 from app.core.pricing import Money, parse_price, price_in_text
-from app.core.urls import hostname, normalize_url, registered_domain
+from app.core.urls import hostname, registered_domain, url_key
 from app.llm_schemas import OfferProposal, OfferProposals
 from app.schemas import Offer, PricesPanel, ProductCore
 
@@ -48,13 +48,6 @@ class Candidate:
     text: str
 
 
-def _key(url: str) -> str:
-    try:
-        return normalize_url(url)
-    except ValueError:
-        return url
-
-
 def search_queries(core: ProductCore) -> list[str]:
     """The searches to run. The style code query comes first: it is the most precise one."""
     name = product_name(core)
@@ -70,17 +63,17 @@ def pick_candidates(
 ) -> list[SearchHit]:
     """Choose the pages worth reading: other shops only, one page per shop, no links the user rejected."""
     origin_domain = registered_domain(hostname(origin_url))
-    excluded = {_key(url) for url in exclude_urls} | {_key(origin_url)}
+    excluded = {url_key(url) for url in exclude_urls} | {url_key(origin_url)}
     seen_urls: set[str] = set()
     seen_domains: set[str] = set()
     chosen: list[SearchHit] = []
     for hit in hits:
         domain = registered_domain(hostname(hit.url))
-        if _key(hit.url) in excluded | seen_urls or domain in seen_domains:
+        if url_key(hit.url) in excluded | seen_urls or domain in seen_domains:
             continue
         if domain == origin_domain or domain in NON_SHOP_DOMAINS or not domain:
             continue
-        seen_urls.add(_key(hit.url))
+        seen_urls.add(url_key(hit.url))
         seen_domains.add(domain)
         chosen.append(hit)
         if len(chosen) == limit:

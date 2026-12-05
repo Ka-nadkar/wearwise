@@ -20,18 +20,10 @@ from tavily import AsyncTavilyClient
 from tavily import errors as tavily_errors
 
 from app.clients.base import ExternalServiceError, ExtractedPage, RateLimited, SearchHit, T
-from app.core.urls import normalize_url
+from app.core.urls import url_key
 
 log = logging.getLogger(__name__)
 R = TypeVar("R")
-
-
-def _same_page(url: str) -> str:
-    """A comparison key for URLs: tracking parameters, fragments and the scheme default are ignored."""
-    try:
-        return normalize_url(url)
-    except ValueError:
-        return url
 
 
 class TavilySearchClient:
@@ -66,10 +58,10 @@ class TavilySearchClient:
             self._client.extract(urls=wanted, extract_depth="basic", format="markdown", include_images=True, timeout=45)
         )
         results = response.get("results", [])
-        by_key = {_same_page(url): url for url in wanted}
+        by_key = {url_key(url): url for url in wanted}
         pages: dict[str, ExtractedPage] = {}
         for position, item in enumerate(results):
-            requested = by_key.get(_same_page(item.get("url", "")))
+            requested = by_key.get(url_key(item.get("url", "")))
             if requested is None and len(results) == len(wanted):
                 requested = wanted[position]  # nothing failed, so the order is the request order
             text = item.get("raw_content") or ""

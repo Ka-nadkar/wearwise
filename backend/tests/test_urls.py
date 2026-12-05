@@ -1,7 +1,7 @@
 """Tests for the checks applied to the product link a user pastes."""
 import pytest
 
-from app.core.urls import hostname, is_private_host, normalize_url, registered_domain
+from app.core.urls import hostname, is_private_host, normalize_url, registered_domain, url_key
 
 
 def test_normalize_url_drops_tracking_parameters_and_the_fragment():
@@ -70,3 +70,12 @@ def test_registered_domain(host, expected):
 )
 def test_is_private_host(host, private):
     assert is_private_host(host) is private
+
+
+def test_url_key_sees_links_that_differ_only_in_tracking_and_case_as_the_same_page():
+    assert url_key("https://Shop.example/p?utm_source=ad#top") == url_key("shop.example/p")
+
+
+def test_url_key_never_raises_and_hands_back_text_that_is_not_a_link():
+    assert url_key("not a link at all") == "not a link at all"
+    assert url_key("") == ""
