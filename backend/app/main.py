@@ -14,7 +14,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.engine import Engine
 
-from app.api import system
+from app.api import analysis, system
 from app.clients.base import LLMClient, SearchClient
 from app.clients.factory import build_clients
 from app.clients.recorded import Fixtures
@@ -78,6 +78,7 @@ def create_app(
         return JSONResponse(status_code=422, content={"detail": message})
 
     app.include_router(system.router)
+    app.include_router(analysis.router)
 
     if (settings.static_dir / "index.html").is_file():
         app.mount("/", StaticFiles(directory=settings.static_dir, html=True), name="ui")  # last, so /api wins
