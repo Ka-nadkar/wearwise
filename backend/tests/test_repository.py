@@ -84,20 +84,32 @@ def test_saving_the_same_product_again_is_a_new_check_and_not_a_duplicate(sessio
     assert (summary.saved_at, summary.checked_at) == (START, START + timedelta(hours=1))
 
 
-def test_a_check_without_any_verified_price_adds_nothing_to_the_history(session):
+def test_a_check_without_any_verified_price_still_leaves_a_gap_in_the_history(session):
     item, _ = Watchlist(session, Clock()).save(make_result(origin=None, best=None))
     summary = summary_of(item)
-    assert summary.history == []
+    assert history(summary) == [(None, None)]
     assert (summary.origin_price, summary.best_price, summary.currency) == (None, None, None)
 
 
-def test_a_price_missing_from_the_latest_check_shows_the_last_known_one(session):
+def test_a_price_missing_from_the_latest_check_is_missing_on_the_card_not_an_older_one(session):
     watchlist = Watchlist(session, Clock())
     item, _ = watchlist.save(make_result(origin=50.0, best=40.0))
     watchlist.record(item, make_result(origin=None, best=38.0))
     summary = summary_of(item)
-    assert (summary.origin_price, summary.best_price) == (50.0, 38.0)
+    assert (summary.origin_price, summary.best_price) == (None, 38.0)
     assert history(summary) == [(50.0, 40.0), (None, 38.0)]
+
+
+def test_correcting_the_latest_check_drops_a_rejected_offer_without_making_a_new_check(session):
+    watchlist = Watchlist(session, Clock())
+    item, _ = watchlist.save(make_result(origin=100.0, best=90.0))
+    checked = summary_of(item).checked_at
+    watchlist.correct_latest(item, make_result(origin=100.0, best=None))
+    summary = summary_of(item)
+    assert (summary.origin_price, summary.best_price, summary.best_retailer) == (100.0, None, None)
+    assert history(summary) == [(100.0, None)]  # fixed in place, no extra point
+    assert summary.checked_at == checked
+    assert snapshot_of(item).prices.offers == []
 
 
 def test_recording_a_check_updates_the_saved_analysis_and_the_check_time(session):

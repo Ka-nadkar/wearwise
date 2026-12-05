@@ -41,19 +41,20 @@ def from_minor(minor: int | None) -> float | None:
     return None if minor is None else minor / 100
 
 
-def _price_point(result: AnalysisResult, when: datetime) -> PricePoint | None:
-    """The prices of one analysis as a history row, or ``None`` when it holds no verified price at all."""
+def _price_point(result: AnalysisResult, when: datetime) -> PricePoint:
+    """The prices of one analysis as a history row.
+
+    Every check leaves a row, even one without a verified price: the gap is part of the truth, and
+    the card must never show an older check than the one that was just made.
+    """
     product, prices = result.product, result.prices
     best = next((offer for offer in prices.offers if offer.url == prices.best_offer_url), None)
     origin_minor = to_minor(product.price, product.currency) if product.price is not None else None
-    best_minor = to_minor(best.price, best.currency) if best else None
-    if origin_minor is None and best_minor is None:
-        return None
     return PricePoint(
         observed_at=_naive(when),
-        currency=product.currency if origin_minor is not None else best.currency,
+        currency=product.currency if origin_minor is not None else (best.currency if best else None),
         origin_minor=origin_minor,
-        best_minor=best_minor,
+        best_minor=to_minor(best.price, best.currency) if best else None,
         best_retailer=best.retailer if best else None,
     )
 
@@ -64,10 +65,8 @@ def snapshot_of(item: WatchItem) -> AnalysisResult:
 
 
 def summary_of(item: WatchItem) -> WatchItemSummary:
-    """The card for one item. A price missing from the latest check shows the last known one instead."""
-    origin = next((point for point in reversed(item.prices) if point.origin_minor is not None), None)
-    best = next((point for point in reversed(item.prices) if point.best_minor is not None), None)
-    anchor = origin or best
+    """The card for one item. It shows the latest check: a price that was not found this time is missing."""
+    latest = item.prices[-1] if item.prices else None
     return WatchItemSummary(
         id=item.id,
         url=item.url,
@@ -75,10 +74,10 @@ def summary_of(item: WatchItem) -> WatchItemSummary:
         brand=item.brand,
         retailer=item.retailer,
         image_url=item.image_url,
-        currency=anchor.currency if anchor else None,
-        origin_price=from_minor(origin.origin_minor) if origin else None,
-        best_price=from_minor(best.best_minor) if best else None,
-        best_retailer=best.best_retailer if best else None,
+        currency=latest.currency if latest else None,
+        origin_price=from_minor(latest.origin_minor) if latest else None,
+        best_price=from_minor(latest.best_minor) if latest else None,
+        best_retailer=latest.best_retailer if latest else None,
         saved_at=_aware(item.saved_at),
         checked_at=_aware(item.checked_at),
         history=[
@@ -130,7 +129,7 @@ class Watchlist:
         return item, created
 
     def record(self, item: WatchItem, result: AnalysisResult) -> None:
-        """Store a new check of an item: its latest analysis and, when there is one, a price point."""
+        """Store a new check of an item: its latest analysis and a price point."""
         self._apply(item, result, self._clock())
         self._session.commit()
 
@@ -142,9 +141,20 @@ class Watchlist:
         item.image_url = product.image_url
         item.snapshot = result.model_dump_json()
         item.checked_at = _naive(now)
-        point = _price_point(result, now)
-        if point is not None:
-            item.prices.append(point)
+        item.prices.append(_price_point(result, now))
+
+    def correct_latest(self, item: WatchItem, result: AnalysisResult) -> None:
+        """Store a corrected analysis (an offer was taken out) without making a new check.
+
+        The best price of the latest check is worked out again from it, so the card agrees with the
+        detail view. The check time and the older history stay as they were.
+        """
+        item.snapshot = result.model_dump_json()
+        if item.prices:
+            corrected = _price_point(result, self._clock())
+            item.prices[-1].best_minor = corrected.best_minor
+            item.prices[-1].best_retailer = corrected.best_retailer
+        self._session.commit()
 
     def delete(self, item: WatchItem) -> None:
         self._session.delete(item)
