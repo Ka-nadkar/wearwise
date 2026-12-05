@@ -65,6 +65,10 @@ class AnalysisService:
             return None
         return result
 
+    def forget(self, url: str) -> None:
+        """Drop the remembered answer for ``url``, so the next look analyses it again."""
+        self._cache.pop(url, None)
+
     def _store(self, url: str, result: AnalysisResult) -> None:
         if self._ttl <= 0:
             return

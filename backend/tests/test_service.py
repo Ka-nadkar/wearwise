@@ -156,3 +156,11 @@ def test_nothing_changes_when_the_rejected_link_is_not_among_the_offers():
     original = result_with_offers()
     assert without_offers(original, ["https://elsewhere.example/p"]) is original
     assert without_offers(original, []) is original
+
+
+async def test_forgetting_a_link_drops_its_remembered_answer():
+    service = make_service()
+    await run(service)
+    service.forget(scenario.URL)
+    assert service.cached(scenario.URL) is None
+    service.forget("https://never-seen.example/p")  # forgetting what is not there is harmless

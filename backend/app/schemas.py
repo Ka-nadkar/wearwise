@@ -162,6 +162,19 @@ class WatchItemDetail(WatchItemSummary):
     analysis: AnalysisResult
 
 
+class RejectionOutcome(BaseModel):
+    """Answer to ``POST /api/rejections``."""
+
+    rejected: int  # how many offers are now hidden for this product
+    prices: PricesPanel | None = None  # the prices without them, when the analysis is still known
+
+
+class RestoreOutcome(BaseModel):
+    """Answer to ``DELETE /api/rejections``."""
+
+    restored: int
+
+
 class SaveRequest(BaseModel):
     """Body of ``POST /api/watchlist``: the link of an analysis that was just done."""
 
