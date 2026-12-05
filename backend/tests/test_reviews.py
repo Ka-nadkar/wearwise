@@ -239,6 +239,12 @@ def test_an_empty_summary_is_replaced_by_one_built_from_the_checked_points():
     assert panel.summary == "2 strengths and 2 drawbacks, quoted from 2 sources."
 
 
+def test_the_built_summary_uses_singular_nouns_for_one():
+    one_source = [Source(1, BLOG, "Air Force 1 review", BLOG_TEXT, "web page"), Source(2, FORUM, "AF1 after a year", FORUM_TEXT, "web page")]
+    panel = verify_reviews(one_source, extraction(summary="", pros=[GOOD_PROS[0], GOOD_PROS[0]], cons=[GOOD_CONS[0]]))
+    assert panel.summary == "1 strength and 1 drawback, quoted from 1 source."
+
+
 def test_a_long_summary_is_cut_at_a_word_and_marked():
     panel = verify_reviews(SOURCES, extraction(summary="Buyers like the leather and the comfort. " * 20))
     assert len(panel.summary) <= 321

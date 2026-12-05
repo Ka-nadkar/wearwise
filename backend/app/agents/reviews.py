@@ -119,9 +119,14 @@ Below are {len(sources)} sources: review sites, forum threads, blog posts, or a 
 - For each pro and con give text (at most 10 words), quote ({MIN_QUOTE_WORDS} to 30 words copied EXACTLY, word for word, from one source) and source_id (the number of that source). A quote shorter than {MIN_QUOTE_WORDS} words is thrown away, so copy a whole phrase or sentence, not a fragment.
 - summary: at most two sentences that restate only the pros and cons you listed.
 - Use opinions of buyers or independent reviewers only. Ignore the shop's or the brand's own marketing copy, and opinions about other products.
+- Draw on several sources where they have something to say, and prefer a point that more than one source makes.
 - When the sources hold no real opinions, return empty lists and a sentiment_score of 0.
 
 {blocks}"""
+
+
+def _count(number: int, noun: str) -> str:
+    return f"{number} {noun}" + ("" if number == 1 else "s")
 
 
 def _similar(a: set[str], b: set[str]) -> bool:
@@ -179,8 +184,7 @@ def verify_reviews(sources: Sequence[Source], extraction: ReviewExtraction) -> R
     used = [ReviewSource(title=source.title[:160] or hostname(source.url), url=source.url) for source in sources if source.url in cited]
     everything_checked = len(pros) + len(cons) == len(extraction.pros) + len(extraction.cons)
     summary = (_shorten(_clean(extraction.summary, 10_000), MAX_SUMMARY_CHARS) if everything_checked else "") or (
-        f"{len(pros)} strengths and {len(cons)} drawbacks, quoted from {len(used)} "
-        f"{'source' if len(used) == 1 else 'sources'}."
+        f"{_count(len(pros), 'strength')} and {_count(len(cons), 'drawback')}, quoted from {_count(len(used), 'source')}."
     )
     return ReviewsPanel(status="ok", label=label, score=score, summary=summary, pros=pros, cons=cons, sources=used)
 
