@@ -18,15 +18,23 @@ def reject_offer(
 ) -> RejectionOutcome:
     """Remember that an offer is not the product behind ``url``.
 
-    The offer is left out of every later analysis and refresh of that product. The answer carries the
-    prices panel without it (taken from the remembered analysis, or the saved one) so the page can
-    update at once; it is ``null`` when the analysis is no longer known.
+    The offer is left out of every later analysis and refresh of that product. When the product is on
+    the watchlist its saved analysis and card are corrected too, so they agree with what the detail
+    view shows. The answer carries the prices panel without the offer (from the remembered analysis,
+    or the saved one) so the page can update at once; it is ``null`` when the analysis is not known.
     """
     watchlist.reject(body.url, body.offer_url)
     hidden = watchlist.rejected_urls(body.url)
+
+    saved = None
+    item = watchlist.get_by_url(body.url)
+    if item is not None:
+        saved = without_offers(snapshot_of(item), hidden)
+        watchlist.correct_latest(item, saved)
+
     known = service.cached(body.url)
-    if known is None and (item := watchlist.get_by_url(body.url)) is not None:
-        known = snapshot_of(item)
+    if known is None:
+        known = saved
     prices = without_offers(known, hidden).prices if known is not None else None
     return RejectionOutcome(rejected=len(hidden), prices=prices)
 

@@ -154,3 +154,21 @@ def test_a_refresh_keeps_rejected_offers_out(client):
     detail = client.post(f"/api/watchlist/{item_id}/refresh").json()
     assert detail["best_price"] is None and detail["analysis"]["prices"]["offers"] == []
 
+
+def test_rejecting_an_offer_of_a_saved_product_corrects_its_card_without_a_new_check(client):
+    saved_id(client)
+    before = client.get("/api/watchlist").json()[0]
+    assert before["best_price"] == 109.99
+    client.post("/api/rejections", json={"url": URL, "offer_url": FOOTLOCKER})
+    card = client.get("/api/watchlist").json()[0]
+    assert (card["best_price"], card["best_retailer"], card["origin_price"]) == (None, None, 119.99)
+    assert history(card) == [(119.99, None)]
+    assert card["checked_at"] == before["checked_at"]
+
+
+def test_the_answer_to_a_rejection_comes_from_the_saved_analysis_when_the_cache_is_gone(client):
+    saved_id(client)
+    client.app.state.service.forget(URL)
+    body = client.post("/api/rejections", json={"url": URL, "offer_url": FOOTLOCKER}).json()
+    assert body["rejected"] == 1
+    assert body["prices"]["status"] == "insufficient_data" and body["prices"]["offers"] == []
