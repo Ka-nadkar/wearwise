@@ -20,6 +20,7 @@ from tavily import AsyncTavilyClient
 from tavily import errors as tavily_errors
 
 from app.clients.base import ExternalServiceError, ExtractedPage, RateLimited, SearchHit, T
+from app.core.text import clean_page_text
 from app.core.urls import url_key
 
 log = logging.getLogger(__name__)
@@ -44,7 +45,7 @@ class TavilySearchClient:
                 title=item.get("title") or "",
                 url=item["url"],
                 content=item.get("content") or "",
-                raw_content=item.get("raw_content") or None,
+                raw_content=clean_page_text(item.get("raw_content")) or None,
             )
             for item in response.get("results", [])
             if item.get("url")
@@ -64,8 +65,8 @@ class TavilySearchClient:
             requested = by_key.get(url_key(item.get("url", "")))
             if requested is None and len(results) == len(wanted):
                 requested = wanted[position]  # nothing failed, so the order is the request order
-            text = item.get("raw_content") or ""
-            if requested is not None and text.strip():
+            text = clean_page_text(item.get("raw_content"))
+            if requested is not None and text:
                 pages[requested] = ExtractedPage(url=requested, text=text, images=tuple(item.get("images") or ()))
         return pages
 

@@ -1,7 +1,7 @@
 """Tests for the text helpers that decide whether a claim is supported by its source."""
 import pytest
 
-from app.core.text import alnum, fold, is_grounded, quote_supported, tokens
+from app.core.text import alnum, clean_page_text, fold, is_grounded, quote_supported, tokens
 
 
 def test_fold_strips_accents_case_and_extra_whitespace():
@@ -71,3 +71,29 @@ def test_quote_supported_rejects_very_short_inexact_quotes():
 
 def test_quote_supported_rejects_empty_quotes():
     assert not quote_supported("  ", REVIEW)
+
+
+# --- clean_page_text ------------------------------------------------------------------------
+
+
+def test_images_are_dropped_and_links_keep_only_their_label():
+    markdown = "![Samba OG Shoes](https://assets.example/a/b/c_01.jpg) [Men's Shoes](https://shop.example/men) now €99.99"
+    assert clean_page_text(markdown) == "Men's Shoes now €99.99"
+
+
+def test_a_picture_that_is_also_a_link_leaves_nothing_behind():
+    assert clean_page_text("[![Logo](https://x.example/l.png)](https://x.example/)\nSamba OG") == "Samba OG"
+
+
+def test_lines_with_only_markup_vanish_and_blank_runs_become_one_blank_line():
+    markdown = "# Samba OG\n\n\n\n* \n---\n|  |\n\nStyle: B75806\n\n\n"
+    assert clean_page_text(markdown) == "# Samba OG\n\nStyle: B75806"
+
+
+def test_spacing_inside_a_line_is_tidied_but_prices_and_codes_survive():
+    assert clean_page_text("  Price:  € 119,99 \t Style  CW2288-111  ") == "Price: € 119,99 Style CW2288-111"
+
+
+@pytest.mark.parametrize("empty", [None, "", "   \n \n", "![only](https://x.example/i.png)"])
+def test_nothing_in_means_nothing_out(empty):
+    assert clean_page_text(empty) == ""

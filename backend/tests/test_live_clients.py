@@ -74,6 +74,24 @@ async def test_extract_leaves_out_pages_that_could_not_be_read():
     assert pages == {}
 
 
+async def test_page_text_arrives_without_images_and_link_addresses():
+    fake = FakeTavily(
+        search_response={"results": [{"title": "T", "url": "https://a.example/p", "content": "snippet", "raw_content": "![x](https://i.example/1.jpg) [Review](https://a.example/r) Great"}]},
+        extract_response={"results": [{"url": "https://shop.example/p", "raw_content": "![x](https://i.example/1.jpg)\n[Men](https://shop.example/men) €99.99", "images": ["https://i.example/1.jpg"]}]},
+    )
+    client = TavilySearchClient("key", client=fake)
+    hits = await client.search("q", include_raw_content=True)
+    pages = await client.extract(["https://shop.example/p"])
+    assert hits[0].raw_content == "Review Great"
+    assert pages["https://shop.example/p"].text == "Men €99.99"
+    assert pages["https://shop.example/p"].images == ("https://i.example/1.jpg",)  # the addresses still travel separately
+
+
+async def test_a_page_that_is_nothing_but_pictures_counts_as_unreadable():
+    fake = FakeTavily(extract_response={"results": [{"url": "https://a.example/x", "raw_content": "![a](https://i.example/1.jpg)\n![b](https://i.example/2.jpg)"}]})
+    assert await TavilySearchClient("key", client=fake).extract(["https://a.example/x"]) == {}
+
+
 async def test_extract_of_no_urls_makes_no_call():
     assert await TavilySearchClient("key", client=FakeTavily(error=RuntimeError("must not be called"))).extract([]) == {}
 

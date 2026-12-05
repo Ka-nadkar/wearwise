@@ -103,3 +103,26 @@ def quote_supported(quote: str, source: str, *, min_words: int = 4, min_coverage
     quote_pairs = set(zip(quote_words, quote_words[1:]))
     source_pairs = set(zip(source_words, source_words[1:]))
     return len(quote_pairs & source_pairs) / len(quote_pairs) >= min_coverage
+
+
+_MARKDOWN_IMAGE = re.compile(r"!\[[^\]]*\]\([^)]*\)")
+_MARKDOWN_LINK = re.compile(r"\[([^\]]*)\]\([^)]*\)")
+
+
+def clean_page_text(markdown: str | None) -> str:
+    """Turn a page that was extracted as markdown into plain text to read.
+
+    Shop pages are mostly menus and photo galleries, and in markdown every photo and link carries a
+    long address. Without them the product facts are a much larger share of the same few thousand
+    characters. Images are dropped (their addresses travel separately), a link keeps only its
+    label, lines holding nothing but markup disappear and runs of blank lines become one.
+    """
+    text = _MARKDOWN_LINK.sub(r"\1", _MARKDOWN_IMAGE.sub("", markdown or ""))
+    lines: list[str] = []
+    for raw in text.splitlines():
+        line = re.sub(r"[ \t ]+", " ", raw).strip()
+        if not re.search(r"\w", line):  # "*", "---", "|" and the like
+            line = ""
+        if line or (lines and lines[-1]):
+            lines.append(line)
+    return "\n".join(lines).strip()
