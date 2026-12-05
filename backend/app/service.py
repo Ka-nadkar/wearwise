@@ -10,7 +10,8 @@ import time
 from collections.abc import AsyncIterator, Callable, Collection
 
 from app import orchestrator
-from app.agents.prices import summarise
+from app.agents.prices import run_prices, summarise
+from app.agents.resolver import resolve_product
 from app.clients.base import LLMClient, SearchClient
 from app.core.urls import url_key
 from app.events import DoneEvent, Event, PricesEvent, ProductEvent, ReviewsEvent, SpecsEvent, events_for
@@ -64,6 +65,21 @@ class AnalysisService:
             del self._cache[url]
             return None
         return result
+
+    async def refresh(self, url: str, *, exclude_urls: Collection[str] = ()) -> tuple[ProductCore, PricesPanel]:
+        """Look at one product's price again: read its page and compare the shops, nothing else.
+
+        Reviews and specs do not change from one day to the next, so they are not run again. What
+        was remembered for ``url`` is older than this answer, so it is dropped.
+
+        Raises:
+            ResolveError: the link no longer works as a product page.
+            ExternalServiceError: a service failed. The message is safe to show.
+        """
+        resolved = await resolve_product(url, self._search, self._llm)
+        prices = await run_prices(resolved.core, self._search, self._llm, exclude_urls=exclude_urls)
+        self.forget(url)
+        return resolved.core, prices
 
     def forget(self, url: str) -> None:
         """Drop the remembered answer for ``url``, so the next look analyses it again."""

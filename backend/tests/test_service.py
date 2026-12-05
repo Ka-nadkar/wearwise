@@ -1,6 +1,9 @@
 """Tests for the analysis service: what is cached, for how long, and what a cached answer leaves out."""
 from datetime import datetime, timezone
 
+import pytest
+
+from app.agents.resolver import ResolveError
 from app.clients.base import ExternalServiceError
 from app.events import FatalEvent, PricesEvent
 from app.schemas import AnalysisResult, Offer, PricesPanel, ProductCore, ReviewsPanel, SpecsPanel
@@ -164,3 +167,27 @@ async def test_forgetting_a_link_drops_its_remembered_answer():
     service.forget(scenario.URL)
     assert service.cached(scenario.URL) is None
     service.forget("https://never-seen.example/p")  # forgetting what is not there is harmless
+
+
+async def test_refresh_reads_the_page_and_compares_the_shops_but_skips_reviews_and_specs():
+    llm = scenario.make_llm()
+    product, prices = await make_service(llm=llm).refresh(scenario.URL)
+    assert product.price == 119.99 and prices.best_offer_url == scenario.FOOTLOCKER
+    assert llm.tasks() == ["resolve", "prices"]
+
+
+async def test_refresh_leaves_out_rejected_offers():
+    _, prices = await make_service().refresh(scenario.URL, exclude_urls=[scenario.FOOTLOCKER])
+    assert prices.status == "insufficient_data"
+
+
+async def test_refresh_makes_the_remembered_answer_obsolete():
+    service = make_service()
+    await run(service)
+    await service.refresh(scenario.URL)
+    assert service.cached(scenario.URL) is None
+
+
+async def test_refresh_lets_an_unreadable_page_rise_as_an_error():
+    with pytest.raises(ResolveError):
+        await make_service(search=FakeSearch()).refresh(scenario.URL)
