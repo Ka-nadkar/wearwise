@@ -29,13 +29,26 @@ SYSTEM = (
     "as the same product: same brand, same model and same colour."
 )
 
-# Sites that talk about products but do not sell them.
-NON_SHOP_DOMAINS = frozenset(
+# Sites whose price says nothing about what a shop charges for the product new. Matched on the
+# name part of the domain, so ebay.de and ebay.co.uk count as well as ebay.com.
+NON_SHOP_NAMES = frozenset(
     {
-        "reddit.com", "youtube.com", "pinterest.com", "facebook.com", "instagram.com", "tiktok.com",
-        "x.com", "twitter.com", "quora.com", "wikipedia.org", "medium.com", "trustpilot.com",
+        # they talk about products
+        "reddit", "youtube", "pinterest", "facebook", "instagram", "tiktok", "x", "twitter", "quora",
+        "wikipedia", "medium", "trustpilot",
+        # resale and classified ads: one seller's used or auction price
+        "ebay", "etsy", "poshmark", "depop", "vinted", "mercari", "grailed", "stockx", "goat",
+        "kleinanzeigen", "picclick", "olx", "marktplaats",
+        # they compare many shops, so the price shown is somebody else's "from" price
+        "idealo", "pricerunner", "bestprice", "skroutz", "kelkoo", "shopzilla", "google", "lyst",
+        "stylight", "shopstyle", "sneakerjagers",
     }
 )
+
+
+def is_shop(domain: str) -> bool:
+    """True for a registered domain that may sell the product itself."""
+    return bool(domain) and domain.split(".")[0] not in NON_SHOP_NAMES
 
 
 @dataclass(frozen=True)
@@ -71,7 +84,7 @@ def pick_candidates(
         domain = registered_domain(hostname(hit.url))
         if url_key(hit.url) in excluded | seen_urls or domain in seen_domains:
             continue
-        if domain == origin_domain or domain in NON_SHOP_DOMAINS or not domain:
+        if domain == origin_domain or not is_shop(domain):
             continue
         seen_urls.add(url_key(hit.url))
         seen_domains.add(domain)

@@ -1,4 +1,6 @@
 """Tests for the prices agent: invented prices and wrong matches never reach the user."""
+import pytest
+
 from app.agents.prices import Candidate, build_prompt, pick_candidates, run_prices, search_queries, summarise, verify_offers
 from app.clients.base import ExternalServiceError
 from app.llm_schemas import OfferProposal, OfferProposals
@@ -62,6 +64,30 @@ def test_pick_candidates_keeps_other_shops_only_once_and_skips_rejected_links():
 def test_pick_candidates_respects_the_limit():
     hits = [hit(f"https://shop{n}.example/p", f"Shop {n}") for n in range(10)]
     assert len(pick_candidates(hits, origin_url=ORIGIN_URL, limit=3)) == 3
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://www.ebay.com/itm/1",
+        "https://www.ebay.de/itm/2",
+        "https://www.ebay.co.uk/itm/3",
+        "https://ar.ebay.com/b/Nike-Air-Force-1/4",
+        "https://www.etsy.com/listing/5",
+        "https://www.vinted.fr/items/6",
+        "https://stockx.com/nike-air-force-1-low-white-07",
+        "https://www.idealo.de/preisvergleich/OffersOfProduct/7.html",
+        "https://www.sneakerjagers.com/en/s/nike-air-force-1/8",
+        "https://www.reddit.com/r/sneakers/comments/9",
+    ],
+)
+def test_marketplaces_price_comparisons_and_discussions_are_not_other_shops(url):
+    assert pick_candidates([hit(url, "Not a shop")], origin_url=ORIGIN_URL) == []
+
+
+def test_a_shop_whose_name_only_contains_a_marketplace_name_is_still_a_shop():
+    chosen = pick_candidates([hit("https://www.goatsneakers.example/p", "Goat Sneakers")], origin_url=ORIGIN_URL)
+    assert [h.title for h in chosen] == ["Goat Sneakers"]
 
 
 def test_verify_offers_drops_invented_prices_wrong_models_and_unknown_candidates():
