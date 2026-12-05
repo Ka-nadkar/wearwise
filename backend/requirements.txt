@@ -5,3 +5,4 @@ SQLAlchemy==2.1.10
 python-dotenv==1.2.4
 tavily-python==0.8.5
 google-genai==3.7.0
+httpx==0.29.0
