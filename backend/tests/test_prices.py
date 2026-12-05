@@ -78,6 +78,9 @@ def test_pick_candidates_respects_the_limit():
         "https://stockx.com/nike-air-force-1-low-white-07",
         "https://www.idealo.de/preisvergleich/OffersOfProduct/7.html",
         "https://www.sneakerjagers.com/en/s/nike-air-force-1/8",
+        "https://pricespy.co.uk/product.php?p=3341513",
+        "https://geizhals.eu/nike-air-force-1-07-a3335205.html",
+        "https://www.klarna.com/us/shopping/pl/cl337/4640820/Shoes/Nike-Air-Force-1",
         "https://www.reddit.com/r/sneakers/comments/9",
     ],
 )

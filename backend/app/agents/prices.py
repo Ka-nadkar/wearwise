@@ -40,8 +40,8 @@ NON_SHOP_NAMES = frozenset(
         "ebay", "etsy", "poshmark", "depop", "vinted", "mercari", "grailed", "stockx", "goat",
         "kleinanzeigen", "picclick", "olx", "marktplaats",
         # they compare many shops, so the price shown is somebody else's "from" price
-        "idealo", "pricerunner", "bestprice", "skroutz", "kelkoo", "shopzilla", "google", "lyst",
-        "stylight", "shopstyle", "sneakerjagers",
+        "idealo", "pricerunner", "pricespy", "prisjakt", "geizhals", "skinflint", "bestprice", "skroutz",
+        "kelkoo", "shopzilla", "twenga", "klarna", "google", "lyst", "stylight", "shopstyle", "sneakerjagers",
     }
 )
 
