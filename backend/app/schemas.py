@@ -10,7 +10,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
-from app.core.urls import normalize_url
+from app.core.urls import normalize_url, url_key
 
 Status = Literal["ok", "insufficient_data", "error"]
 OfferLevel = Literal["confirmed", "possible"]
@@ -112,3 +112,63 @@ class AnalysisResult(BaseModel):
     specs: SpecsPanel
     analyzed_at: datetime
     mode: str
+
+
+class HistoryPoint(BaseModel):
+    """The prices seen at one check of a watchlist product."""
+
+    at: datetime
+    origin: float | None = None  # price at the shop whose link was pasted
+    best: float | None = None  # cheapest confirmed offer elsewhere
+
+
+class WatchItemSummary(BaseModel):
+    """A product on the watchlist, as shown on its card."""
+
+    id: int
+    url: str
+    title: str
+    brand: str | None = None
+    retailer: str
+    image_url: str | None = None
+    currency: str | None = None
+    origin_price: float | None = None  # the last known price at the pasted shop
+    best_price: float | None = None  # the last known best price elsewhere
+    best_retailer: str | None = None
+    saved_at: datetime
+    checked_at: datetime
+    history: list[HistoryPoint] = Field(default_factory=list)  # oldest first
+
+
+class WatchItemDetail(WatchItemSummary):
+    """A watchlist product with the full analysis saved when it was last checked."""
+
+    analysis: AnalysisResult
+
+
+class SaveRequest(BaseModel):
+    """Body of ``POST /api/watchlist``: the link of an analysis that was just done."""
+
+    url: str
+
+    @field_validator("url")
+    @classmethod
+    def _check_url(cls, value: str) -> str:
+        return normalize_url(value)
+
+
+class RejectRequest(BaseModel):
+    """Body of ``POST /api/rejections``: this offer is not the product behind that link."""
+
+    url: str  # the product the user pasted
+    offer_url: str  # the offer that does not match
+
+    @field_validator("url")
+    @classmethod
+    def _check_url(cls, value: str) -> str:
+        return normalize_url(value)
+
+    @field_validator("offer_url")
+    @classmethod
+    def _check_offer_url(cls, value: str) -> str:
+        return url_key(value)  # a search engine's link: compared like the others, never refused

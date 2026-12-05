@@ -3,7 +3,7 @@ import pytest
 from pydantic import ValidationError
 
 from app.llm_schemas import OfferProposals, ProductExtraction, ReviewExtraction, SpecExtraction
-from app.schemas import AnalyzeRequest, Offer, PricesPanel, ProductCore
+from app.schemas import AnalyzeRequest, Offer, PricesPanel, ProductCore, RejectRequest, SaveRequest
 
 
 def test_analyze_request_normalises_the_link():
@@ -44,3 +44,15 @@ def _contains_key(node, key: str) -> bool:
 @pytest.mark.parametrize("schema", [ProductExtraction, OfferProposals, ReviewExtraction, SpecExtraction])
 def test_llm_schemas_have_no_defaults_because_gemini_rejects_them(schema):
     assert not _contains_key(schema.model_json_schema(), "default")
+
+
+def test_a_save_request_normalises_its_link_and_refuses_a_bad_one():
+    assert SaveRequest(url="Shop.example/p?utm_source=x").url == "https://shop.example/p"
+    with pytest.raises(ValueError, match="Please paste a product link"):
+        SaveRequest(url="  ")
+
+
+def test_a_reject_request_normalises_the_product_but_never_refuses_the_offer_link():
+    request = RejectRequest(url="Shop.example/p", offer_url="https://other.example/x?utm_source=ad")
+    assert (request.url, request.offer_url) == ("https://shop.example/p", "https://other.example/x")
+    assert RejectRequest(url="shop.example/p", offer_url="not a link").offer_url == "not a link"
