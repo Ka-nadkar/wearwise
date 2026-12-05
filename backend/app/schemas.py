@@ -17,6 +17,22 @@ OfferLevel = Literal["confirmed", "possible"]
 Sentiment = Literal["positive", "mixed", "negative"]
 
 
+class SampleLink(BaseModel):
+    """A product link offered as a one-click example."""
+
+    slug: str
+    label: str
+    url: str
+
+
+class ConfigResponse(BaseModel):
+    """Body of ``GET /api/config``: what the browser needs to know before the first analysis."""
+
+    mode: Literal["live", "demo"]
+    cache_ttl_seconds: int
+    samples: list[SampleLink] = Field(default_factory=list)
+
+
 class AnalyzeRequest(BaseModel):
     """Body of ``POST /api/analyze``."""
 
