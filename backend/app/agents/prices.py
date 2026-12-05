@@ -15,10 +15,10 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 from app import limits
+from app.agents.common import product_name
 from app.clients.base import ExternalServiceError, ExtractedPage, LLMClient, SearchClient, SearchHit
 from app.core.matching import CandidateFacts, OriginFacts, score_candidate
 from app.core.pricing import Money, parse_price, price_in_text
-from app.core.text import tokens
 from app.core.urls import hostname, normalize_url, registered_domain
 from app.llm_schemas import OfferProposal, OfferProposals
 from app.schemas import Offer, PricesPanel, ProductCore
@@ -57,10 +57,7 @@ def _key(url: str) -> str:
 
 def search_queries(core: ProductCore) -> list[str]:
     """The searches to run. The style code query comes first: it is the most precise one."""
-    if core.brand and tokens(core.brand) <= tokens(core.title):
-        name = core.title
-    else:
-        name = f"{core.brand or ''} {core.title}".strip()
+    name = product_name(core)
     queries = []
     if core.sku:
         queries.append(" ".join(part for part in (core.brand, core.sku, core.category) if part)[:100])
