@@ -101,7 +101,8 @@ async def record(url: str, slug: str, label: str, out_dir: Path, dry_run: bool) 
     recording = build_recording(slug=slug, label=label, url=url, recorded_on=date.today().isoformat(), search=search, llm=llm)
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / f"{slug}.json"
-    path.write_text(json.dumps(recording, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    with path.open("w", encoding="utf-8", newline="\n") as handle:  # LF on every system, like the other files
+        handle.write(json.dumps(recording, ensure_ascii=False, indent=1) + "\n")
     print(f"\nSaved {path} ({path.stat().st_size / 1024:.0f} KB)")
     return 0
 
