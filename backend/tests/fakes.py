@@ -36,10 +36,12 @@ class FakeSearch:
         self.error = error
         self.extract_error = extract_error
         self.searches: list[str] = []
+        self.raw_content_asked: list[bool] = []  # one entry per search: was the full page text requested?
         self.extractions: list[list[str]] = []
 
     async def search(self, query: str, *, max_results: int = 6, include_raw_content: bool = False) -> list[SearchHit]:
         self.searches.append(query)
+        self.raw_content_asked.append(include_raw_content)
         if self.error:
             raise self.error
         for keyword, hits in self.results.items():
