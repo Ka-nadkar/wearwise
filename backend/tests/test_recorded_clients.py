@@ -94,7 +94,8 @@ class FakeLiveSearch:
         return [SearchHit(title="T", url="https://a.example", content="c" * 5000, raw_content="r" * 9000)]
 
     async def extract(self, urls):
-        return {url: ExtractedPage(url=url, text="p" * 20000, images=tuple(f"i{n}" for n in range(30))) for url in urls if "ok" in url}
+        text = "p" * (limits.ORIGIN_TEXT_CHARS * 2)  # longer than any page limit
+        return {url: ExtractedPage(url=url, text=text, images=tuple(f"i{n}" for n in range(30))) for url in urls if "ok" in url}
 
 
 class FakeLiveLLM:
