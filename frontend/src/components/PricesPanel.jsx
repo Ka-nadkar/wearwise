@@ -77,7 +77,15 @@ export function PricesPanel({ panel, product, onReject, onRestore, hidden }) {
   );
 
   return (
-    <PanelFrame id="prices" title="Prices in other shops" icon={<TagIcon />} panel={panel} className="panel--prices" footer={footer}>
+    <PanelFrame
+      id="prices"
+      title="Prices in other shops"
+      icon={<TagIcon />}
+      panel={panel}
+      className="panel--prices"
+      footer={footer}
+      waiting="Searching shops…"
+    >
       {panel && (
         <>
           <div className="price-summary">

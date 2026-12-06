@@ -26,14 +26,19 @@ function Notice({ panel }) {
   );
 }
 
-export function PanelFrame({ id, title, icon, panel, className = '', children, footer = null }) {
+export function PanelFrame({ id, title, icon, panel, className = '', children, footer = null, waiting = 'Loading…' }) {
   const loading = panel === null || panel === undefined;
   return (
-    <section className={`panel ${className}`} aria-labelledby={`${id}-title`} aria-busy={loading}>
+    <section className={`panel ${className}${loading ? ' panel--waiting' : ''}`} aria-labelledby={`${id}-title`} aria-busy={loading}>
       <header className="panel__head">
         <span className="panel__icon">{icon}</span>
         <h2 id={`${id}-title`}>{title}</h2>
-        {loading && <span className="panel__wait">Loading…</span>}
+        {loading && (
+          <span className="panel__wait">
+            <span className="panel__spinner" aria-hidden="true" />
+            {waiting}
+          </span>
+        )}
       </header>
       {loading ? <Placeholder /> : <div className="panel__body">{panel.status === 'ok' ? children : <Notice panel={panel} />}</div>}
       {!loading && footer ? <footer className="panel__foot">{footer}</footer> : null}

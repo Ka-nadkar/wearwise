@@ -2454,6 +2454,394 @@ main {
   border-top: 1px solid rgb(255 255 255 / 10%);
 }
 
+/* ---------- the search, while a link is analysed ---------- */
+
+.seeker-card {
+  display: grid;
+  justify-items: center;
+  gap: 1.5rem;
+  padding: 1.75rem 1.25rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  animation: rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@media (min-width: 720px) {
+  .seeker-card {
+    grid-template-columns: auto minmax(0, 34rem);
+    align-items: center;
+    justify-content: center;
+    justify-items: start;
+    gap: 3rem;
+    padding: 2.25rem 2.75rem;
+  }
+}
+
+.seeker-card__text {
+  width: 100%;
+  max-width: 34rem;
+}
+
+.seeker-card__title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: clamp(1.4rem, 1vw + 1.1rem, 1.85rem);
+  line-height: 1.15;
+  color: var(--heading);
+}
+
+.seeker-card__lead {
+  margin-top: 0.4rem;
+  color: var(--text-muted);
+}
+
+/* The helpers circle the link: a sweep, sonar rings, three badges on an orbit, the mark at the centre. */
+.seeker {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 184px;
+  height: 184px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--plum-soft) 0 38%, transparent 70%);
+}
+
+.seeker::before {
+  /* the orbit the badges travel on */
+  content: '';
+  position: absolute;
+  inset: 18px;
+  border: 1.5px dashed var(--line-strong);
+  border-radius: 50%;
+}
+
+.seeker__sweep {
+  position: absolute;
+  inset: 18px;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, transparent 0deg 250deg, rgb(200 66 31 / 22%) 360deg);
+  animation: spin 3s linear infinite;
+}
+
+.seeker__ring {
+  position: absolute;
+  inset: 46px;
+  border: 1.5px solid var(--plum-strong);
+  border-radius: 50%;
+  opacity: 0;
+  animation: sonar 2.8s cubic-bezier(0.2, 0.6, 0.35, 1) infinite;
+}
+
+.seeker__ring--2 {
+  animation-delay: 0.93s;
+}
+
+.seeker__ring--3 {
+  animation-delay: 1.86s;
+}
+
+.seeker__orbit {
+  position: absolute;
+  inset: 0;
+  animation: spin 14s linear infinite;
+}
+
+.seeker__slot {
+  position: absolute;
+  width: 38px;
+  height: 38px;
+}
+
+/* centred on a circle of radius 74px around the middle, at -90°, 30° and 150° */
+.seeker__slot--prices {
+  top: -1px;
+  left: 73px;
+}
+
+.seeker__slot--reviews {
+  top: 110px;
+  left: 137px;
+}
+
+.seeker__slot--specs {
+  top: 110px;
+  left: 9px;
+}
+
+.seeker__agent {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  box-shadow: var(--shadow);
+  animation:
+    spin 14s linear infinite reverse,
+    blip 2.1s ease-in-out infinite;
+}
+
+.seeker__agent--prices {
+  color: var(--accent-text);
+  background: var(--accent-soft);
+}
+
+.seeker__agent--reviews {
+  color: var(--good);
+  background: var(--good-bg);
+  animation-delay: 0s, 0.7s;
+}
+
+.seeker__agent--specs {
+  color: var(--plum-strong);
+  background: var(--plum-soft);
+  animation-delay: 0s, 1.4s;
+}
+
+.seeker__core {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  background: var(--surface);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 6px var(--plum-soft),
+    var(--shadow-lg);
+  animation: breathe 2.8s ease-in-out infinite;
+}
+
+/* the steps beside it */
+.steps {
+  display: grid;
+  margin: 1.2rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  gap: 0.8rem;
+  align-items: start;
+  padding: 0.5rem 0;
+}
+
+.step:not(:last-child)::after {
+  /* the line that joins one step to the next */
+  content: '';
+  position: absolute;
+  top: 2.15rem;
+  bottom: -0.45rem;
+  left: 12px;
+  width: 2px;
+  background: var(--line);
+  border-radius: 2px;
+}
+
+.step--done:not(:last-child)::after {
+  background: var(--good);
+}
+
+.step__text {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.step__label {
+  font-weight: 600;
+  color: var(--heading);
+}
+
+.step__detail {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.step--waiting .step__label {
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.step--active .step__label {
+  color: transparent;
+  background: linear-gradient(90deg, var(--heading) 0 35%, var(--accent-text) 50%, var(--heading) 65% 100%);
+  background-size: 260% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: text-sheen 2.4s linear infinite;
+}
+
+.step--detour .step__detail {
+  justify-self: start;
+  margin-top: 0.3rem;
+  padding: 0.35rem 0.6rem;
+  color: var(--warn-text);
+  background: var(--warn-bg);
+  border-radius: 8px;
+}
+
+.step-mark {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  color: var(--surface);
+  background: var(--surface);
+  border: 2px solid var(--line-strong);
+  border-radius: 50%;
+}
+
+.step-mark--done {
+  background: var(--good);
+  border-color: var(--good);
+  animation: pop 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.4) both;
+}
+
+.step-mark--active {
+  border-color: var(--plum-soft);
+  border-top-color: var(--accent);
+  animation: spin 0.8s linear infinite;
+}
+
+/* once the product is known: a slim bar under it */
+.progress {
+  margin-top: 1rem;
+  padding: 0.85rem 1.1rem 0.9rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  animation: rise 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.progress__head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  font-size: 0.92rem;
+}
+
+.progress__title {
+  font-weight: 600;
+  color: var(--heading);
+}
+
+.progress__count {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.progress__bar {
+  position: relative;
+  height: 6px;
+  margin-top: 0.6rem;
+  overflow: hidden;
+  background: var(--surface-3);
+  border-radius: 99px;
+}
+
+.progress__fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  overflow: hidden;
+  background: linear-gradient(90deg, var(--plum-strong), var(--accent));
+  border-radius: inherit;
+  transition: width 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.progress__fill::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 45%), transparent);
+  transform: translateX(-100%);
+  animation: sheen 1.6s ease-in-out infinite;
+}
+
+.progress__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem 1.1rem;
+  margin: 0.7rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+
+.progress__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.progress__chip .step-mark {
+  width: 18px;
+  height: 18px;
+}
+
+.progress__chip--active {
+  color: var(--heading);
+}
+
+.progress__chip--done {
+  color: var(--good-text);
+}
+
+/* a panel still at work */
+.panel__wait {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.panel__spinner {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--line-strong);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* a still picture instead of the motion: two faint rings and the badges where they stand */
+  .seeker__ring,
+  .seeker__sweep {
+    animation: none;
+  }
+
+  .seeker__ring {
+    opacity: 0.22;
+    transform: scale(1.45);
+  }
+
+  .seeker__ring--2 {
+    opacity: 0.12;
+    transform: scale(1.9);
+  }
+
+  .seeker__ring--3,
+  .seeker__sweep {
+    display: none;
+  }
+
+  .step--active .step__label {
+    color: var(--heading);
+    background: none;
+  }
+}
+
 /* ---------- motion ---------- */
 
 .swing {
@@ -2497,6 +2885,68 @@ main {
 
   to {
     opacity: 1;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes sonar {
+  0% {
+    opacity: 0.55;
+    transform: scale(0.9);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(2.05);
+  }
+}
+
+@keyframes breathe {
+  50% {
+    scale: 1.05;
+  }
+}
+
+@keyframes blip {
+  0%,
+  70%,
+  100% {
+    scale: 1;
+  }
+
+  35% {
+    scale: 1.14;
+  }
+}
+
+@keyframes pop {
+  from {
+    scale: 0.4;
+  }
+
+  to {
+    scale: 1;
+  }
+}
+
+@keyframes text-sheen {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: -160% 0;
+  }
+}
+
+@keyframes sheen {
+  to {
+    transform: translateX(100%);
   }
 }
 

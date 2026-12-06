@@ -46,7 +46,15 @@ export function ReviewsPanel({ panel }) {
   );
 
   return (
-    <PanelFrame id="reviews" title="What buyers say" icon={<ChatIcon />} panel={panel} className="panel--reviews" footer={footer}>
+    <PanelFrame
+      id="reviews"
+      title="What buyers say"
+      icon={<ChatIcon />}
+      panel={panel}
+      className="panel--reviews"
+      footer={footer}
+      waiting="Reading reviews…"
+    >
       {panel && (
         <>
           <div className="sentiment">

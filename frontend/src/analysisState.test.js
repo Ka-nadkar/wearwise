@@ -34,6 +34,12 @@ describe('the analysis state', () => {
     expect([done.prices, done.reviews, done.specs].every(Boolean)).toBe(true);
   });
 
+  it('remembers that the product is being found in other shops, until the next analysis starts', () => {
+    const state = play({ type: 'start', url: 'u' }, event({ type: 'stage', stage: 'identifying' }));
+    expect(state.stage).toBe('identifying');
+    expect(reducer(state, { type: 'start', url: 'v' }).stage).toBeNull();
+  });
+
   it('remembers that an answer came from the cache', () => {
     const state = play({ type: 'start', url: 'u' }, event({ type: 'meta', url: 'u', mode: 'live', cached: true }));
     expect(state.cached).toBe(true);

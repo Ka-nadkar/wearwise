@@ -41,7 +41,15 @@ function Row({ label, children }) {
 export function SpecsPanel({ panel }) {
   const footer = <p className="hint">Only what the product page itself states is listed here.</p>;
   return (
-    <PanelFrame id="specs" title="Materials, sizes and care" icon={<ListIcon />} panel={panel} className="panel--specs" footer={footer}>
+    <PanelFrame
+      id="specs"
+      title="Materials, sizes and care"
+      icon={<ListIcon />}
+      panel={panel}
+      className="panel--specs"
+      footer={footer}
+      waiting="Reading the details…"
+    >
       {panel && (
         <dl className="specs">
           {panel.materials.length > 0 && (

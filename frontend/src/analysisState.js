@@ -2,7 +2,8 @@
  * What the Analyse page knows about the link being analysed.
  *
  * The stream delivers the product first and then each panel when it is ready, so a panel that has
- * not arrived yet is ``null`` and the page shows a placeholder for it.
+ * not arrived yet is ``null`` and the page shows a placeholder for it. ``stage`` is set when the
+ * shop's page could not be used and the product is being found in other shops instead.
  */
 
 export const initialState = {
@@ -10,6 +11,7 @@ export const initialState = {
   url: null,
   mode: null,
   cached: false,
+  stage: null, // null, or 'identifying' while the product is found from its link in other shops
   product: null,
   prices: null,
   reviews: null,
@@ -23,6 +25,8 @@ function applyEvent(state, event) {
   switch (event.type) {
     case 'meta':
       return { ...state, url: event.url, mode: event.mode, cached: event.cached };
+    case 'stage':
+      return { ...state, stage: event.stage };
     case 'product':
       return { ...state, product: event.product };
     case 'prices':
