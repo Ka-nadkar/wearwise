@@ -28,7 +28,8 @@
 | **Materials, sizes and care** | What the product page states, and only that. |
 | **Watchlist** | Save a product, check its price again whenever you like and follow its price history in a chart. |
 
-It works on phones, tablets and desktops, in a light and a dark theme.
+In live mode it takes a product link from any shop. It shows each step of the search while it runs, and it works on
+phones, tablets and desktops, in a light and a dark theme.
 
 ## Quick start
 
@@ -59,7 +60,8 @@ Then open <http://127.0.0.1:8000>.
 
 Without API keys Wearwise starts in **demo mode**. Three recorded products (Birkenstock Arizona Birko-Flor, Nike
 Air Force 1 '07 and Patagonia Better Sweater 1/4-Zip) are replayed through the real verification code, with no
-keys and no network calls. Pick one of them on the start page.
+keys and no network calls. Pick one of them on the start page. Demo mode cannot search, so it knows only these
+three; live mode takes any product link.
 
 ### Live mode
 
@@ -71,6 +73,9 @@ pages, and a [Gemini](https://aistudio.google.com/apikey) key, for understanding
 3. Start the server again. With both keys set, `WEARWISE_MODE=auto` switches to live mode.
 
 The keys stay on the server: the browser only ever talks to the Wearwise back-end. `.env` is ignored by git.
+
+Live mode works with a product link from any shop. Some big shops turn page readers away; for their links, Wearwise
+finds the product from the name and the style code written in the link, on other pages that show the same item.
 
 ### Settings
 
@@ -87,6 +92,7 @@ the same one in `.env`.
 | `DATABASE_URL` | `sqlite:///data/wearwise.db` | Where the watchlist is kept. A relative SQLite path is relative to the repository root, and the file is created on first start. |
 | `CACHE_TTL_SECONDS` | `900` | How long a complete analysis is reused, so looking at a product twice costs no new calls. `0` turns the cache off. |
 | `MAX_CONCURRENT_LLM_CALLS` | `3` | The most Gemini calls running at the same time. |
+| `DEMO_PACE_MS` | `900` | How long demo mode waits before each recorded answer, so a demo shows the search as live mode does. `0` replays at once. |
 
 To try demo mode while keys are set, run `$env:WEARWISE_MODE = "demo"` before starting in PowerShell, or put
 `WEARWISE_MODE=demo` in front of the start command on macOS and Linux.
@@ -116,6 +122,9 @@ flowchart LR
 - **A review point is shown only when its quote appears word for word on the page it names.** The quote needs at
   least four words, and the opinions must come from at least two pages.
 - **A material, size or care instruction is listed only when the product page contains it.**
+- **A link whose page cannot be read is still searched.** The name and code in the link find the same product on
+  other pages, and it is kept only when such a page shows the link's code or a name that agrees with the link.
+  Another shop's price is never shown as the pasted shop's price.
 - **The panels arrive independently.** The product comes first; prices, reviews and specs then run in parallel and
   are streamed to the browser as one line of NDJSON each, so a slow or failing panel never holds back the others.
 
@@ -129,7 +138,7 @@ The interface uses a small JSON API, documented interactively at <http://127.0.0
 | --- | --- |
 | `GET /api/health` | Status and mode. |
 | `GET /api/config` | The mode, the cache time and the example products with their verified photo, name and price. |
-| `POST /api/analyze` | Analyse `{"url": "…"}`. The answer is a stream of NDJSON events: `meta`, `product`, `prices`, `reviews` and `specs` as they finish, then `done`, or `fatal` when the link cannot be analysed. `"fresh": true` skips the cache. |
+| `POST /api/analyze` | Analyse `{"url": "…"}`. The answer is a stream of NDJSON events: `meta`, `product`, `prices`, `reviews` and `specs` as they finish, then `done`, or `fatal` when the link cannot be analysed. A `stage` event says when the shop's page cannot be read and the product is looked for elsewhere. `"fresh": true` skips the cache. |
 | `POST /api/rejections` | Hide an offer that is not the same product: `{"url": "…", "offer_url": "…"}`. |
 | `DELETE /api/rejections?url=…` | Bring back the hidden offers of a product. |
 | `GET /api/watchlist` | The saved products. |
@@ -152,10 +161,10 @@ The tests need the development requirements, which add pytest:
 
 ```bash
 python -m pip install -r backend/requirements-dev.txt
-python -m pytest backend           # 363 tests, offline, about ten seconds
+python -m pytest backend           # 412 tests, offline, about ten seconds
 python -m pytest backend -m live   # 2 smoke tests against the real services, with keys in .env
 npm --prefix frontend ci           # once
-npm --prefix frontend test         # 65 tests
+npm --prefix frontend test         # 73 tests
 ```
 
 On Windows, call `.venv\Scripts\python` instead of `python`. GitHub Actions runs the back-end tests on Python 3.11
@@ -193,7 +202,7 @@ recording lands in `backend/app/fixtures/<slug>.json`, and demo mode offers it o
 wearwise/
 ├── backend/
 │   ├── app/
-│   │   ├── agents/      the resolver and the prices, reviews and specs agents
+│   │   ├── agents/      the resolver, the identifier and the prices, reviews and specs agents
 │   │   ├── api/         the HTTP routes
 │   │   ├── clients/     the Tavily and Gemini clients, and their recorded stand-ins
 │   │   ├── core/        verification: prices, matching, text and links
@@ -223,10 +232,13 @@ wearwise/
 
 ## Limitations
 
-- Wearwise can only compare what Tavily can read. Shops that block automated reading show up less often, and a
-  panel says so when it has nothing to show.
-- Demo mode knows three products. Hiding a wrong match works there too, but finding a replacement offer needs live
-  mode.
+- Wearwise can only compare what Tavily can read. Shops that block automated reading show up less often among the
+  offers, and a panel says so when it has nothing to show.
+- When the pasted shop blocks automated reading, Wearwise finds the product on another page, but it cannot confirm
+  that shop's own price: it links to the shop instead. A link with neither the product's name nor its code in it
+  cannot be found this way.
+- Demo mode knows three products, because it replays recordings instead of searching. Hiding a wrong match works
+  there too, but finding a replacement offer, like analysing any other link, needs live mode.
 - Prices and stock change. Wearwise links to every shop it shows: check the price there before you buy.
 - There are no user accounts. The watchlist belongs to whoever runs the server.
 
