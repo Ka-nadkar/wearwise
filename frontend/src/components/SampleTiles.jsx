@@ -47,7 +47,9 @@ export function SampleTiles({ samples, onPick, demo }) {
         {demo && <span className="examples__tag">Demo</span>}
       </div>
       <p className="examples__hint">
-        {demo ? 'This demo comes with three products ready to compare. Pick one.' : 'Pick one to see how Wearwise works.'}
+        {demo
+          ? 'This demo comes with three products ready to compare. Pick one.'
+          : 'Or start with one of these. Any product link from any shop works too.'}
       </p>
       <ul className="tiles">
         {samples.map((sample) => (

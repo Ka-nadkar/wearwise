@@ -28,7 +28,7 @@ export function Results({ view, onReject, onRestore, productNote, productActions
       <div className="panels">
         <PricesPanel panel={view.prices} product={view.product} onReject={onReject} onRestore={onRestore} hidden={view.hidden ?? 0} />
         <ReviewsPanel panel={view.reviews} />
-        <SpecsPanel panel={view.specs} />
+        <SpecsPanel panel={view.specs} product={view.product} />
       </div>
     </div>
   );

@@ -2814,6 +2814,45 @@ main {
   animation: spin 0.8s linear infinite;
 }
 
+/* a product identified in another shop */
+.found-elsewhere {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  max-width: 62ch;
+  margin-top: 0.65rem;
+  padding: 0.55rem 0.75rem;
+  font-size: 0.88rem;
+  color: var(--text);
+  background: var(--plum-soft);
+  border-radius: var(--radius-sm);
+}
+
+.found-elsewhere .icon {
+  flex: none;
+  margin-top: 0.15rem;
+  color: var(--plum-strong);
+}
+
+.price-summary__see {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: 0.2rem;
+  font-weight: 600;
+}
+
+.saving--plain {
+  color: var(--text);
+  background: var(--surface-2);
+}
+
+.saving--plain .saving__icon,
+:root[data-theme='dark'] .saving--plain .saving__icon {
+  color: var(--accent-text);
+  background: var(--accent-soft);
+}
+
 @media (prefers-reduced-motion: reduce) {
   /* a still picture instead of the motion: two faint rings and the badges where they stand */
   .seeker__ring,

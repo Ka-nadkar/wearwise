@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { formatMoney, initialsOf, withoutCode } from '../format.js';
-import { ExternalIcon, ShieldIcon } from './Icons.jsx';
+import { formatMoney, hostnameOf, initialsOf, sameShop, withoutCode } from '../format.js';
+import { ExternalIcon, SearchIcon, ShieldIcon } from './Icons.jsx';
 
 function Placeholder() {
   return (
@@ -55,11 +55,35 @@ export function ProductCard({ product, note = null, actions = null }) {
               </>
             )}
           </p>
+          {product.identified_from && (
+            <p className="found-elsewhere">
+              <SearchIcon size={15} />
+              {sameShop(product.identified_from, product.url) ? (
+                <span>
+                  This page couldn’t be read, so the product was identified from{' '}
+                  <a href={product.identified_from} target="_blank" rel="noopener noreferrer">
+                    another page of {product.retailer}
+                  </a>
+                  .
+                </span>
+              ) : (
+                <span>
+                  The page at {product.retailer} couldn’t be read, so this product was identified on{' '}
+                  <a href={product.identified_from} target="_blank" rel="noopener noreferrer">
+                    {hostnameOf(product.identified_from)}
+                  </a>
+                  , which sells the same item.
+                </span>
+              )}
+            </p>
+          )}
         </div>
         <div className="product__buy">
           <p className="product__price">
             {product.price == null ? (
-              <span className="muted">No price could be confirmed on the page</span>
+              <span className="muted">
+                {product.identified_from ? `See the price at ${product.retailer}` : 'No price could be confirmed on the page'}
+              </span>
             ) : (
               <strong>{formatMoney(product.price, product.currency)}</strong>
             )}

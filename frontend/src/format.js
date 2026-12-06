@@ -19,6 +19,13 @@ export function hostnameOf(url) {
   }
 }
 
+/** True when two links belong to the same shop: "en.zalando.de" and "zalando.de" do. */
+export function sameShop(first, second) {
+  const a = hostnameOf(first || '');
+  const b = hostnameOf(second || '');
+  return Boolean(a && b) && (a === b || a.endsWith(`.${b}`) || b.endsWith(`.${a}`));
+}
+
 /** A confidence between 0 and 1 as "94%". */
 export function percent(confidence) {
   return `${Math.round(confidence * 100)}%`;

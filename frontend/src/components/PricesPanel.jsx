@@ -76,6 +76,47 @@ export function PricesPanel({ panel, product, onReject, onRestore, hidden }) {
     </>
   );
 
+  // When the shop's own page could not be read, its price is unknown: the cheapest offer is then
+  // the news, not a saving.
+  const unknownOrigin = origin == null && product?.identified_from;
+  let summary;
+  if (best && panel?.savings) {
+    summary = (
+      <p className="saving">
+        <span className="saving__icon">
+          <TrendDownIcon size={20} />
+        </span>
+        <span className="saving__text">
+          You could save <strong className="saving__amount">{formatMoney(panel.savings, panel.currency)}</strong> at{' '}
+          <a href={best.url} target="_blank" rel="noopener noreferrer">
+            {best.retailer}
+          </a>
+        </span>
+        {percentSaved > 0 && (
+          <span className="saving__badge" aria-label={`${percentSaved} percent less`}>
+            −{percentSaved}%
+          </span>
+        )}
+      </p>
+    );
+  } else if (best && origin == null) {
+    summary = (
+      <p className="saving saving--plain">
+        <span className="saving__icon">
+          <TagIcon size={20} />
+        </span>
+        <span className="saving__text">
+          Lowest price found: <strong className="saving__amount">{formatMoney(best.price, best.currency)}</strong> at{' '}
+          <a href={best.url} target="_blank" rel="noopener noreferrer">
+            {best.retailer}
+          </a>
+        </span>
+      </p>
+    );
+  } else {
+    summary = <p className="price-summary__none">No cheaper shop was found for the same product.</p>;
+  }
+
   return (
     <PanelFrame
       id="prices"
@@ -91,30 +132,15 @@ export function PricesPanel({ panel, product, onReject, onRestore, hidden }) {
           <div className="price-summary">
             <p className="price-summary__origin">
               <span className="price-summary__label">At {product?.retailer ?? 'this shop'}</span>
-              <strong className="price-summary__price">
-                {origin == null ? 'Price not verified' : formatMoney(origin, panel.currency)}
-              </strong>
+              {unknownOrigin ? (
+                <a className="price-summary__see" href={product.url} target="_blank" rel="noopener noreferrer">
+                  See their price <ExternalIcon />
+                </a>
+              ) : (
+                <strong className="price-summary__price">{origin == null ? 'Price not verified' : formatMoney(origin, panel.currency)}</strong>
+              )}
             </p>
-            {best && panel.savings ? (
-              <p className="saving">
-                <span className="saving__icon">
-                  <TrendDownIcon size={20} />
-                </span>
-                <span className="saving__text">
-                  You could save <strong className="saving__amount">{formatMoney(panel.savings, panel.currency)}</strong> at{' '}
-                  <a href={best.url} target="_blank" rel="noopener noreferrer">
-                    {best.retailer}
-                  </a>
-                </span>
-                {percentSaved > 0 && (
-                  <span className="saving__badge" aria-label={`${percentSaved} percent less`}>
-                    −{percentSaved}%
-                  </span>
-                )}
-              </p>
-            ) : (
-              <p className="price-summary__none">No cheaper shop was found for the same product.</p>
-            )}
+            {summary}
           </div>
           <ul className="offers">
             {offers.map((offer) => (

@@ -6,6 +6,7 @@ import {
   initialOf,
   initialsOf,
   percent,
+  sameShop,
   savingPercent,
   scorePosition,
   sortOffers,
@@ -198,5 +199,17 @@ describe('hueOf', () => {
   it('tells different shops apart', () => {
     const hues = new Set(['jekoshop.com', 'rafaelos.com', 'zalando.de', 'asos.com', 'footlocker.eu'].map(hueOf));
     expect(hues.size).toBeGreaterThan(3);
+  });
+});
+
+describe('sameShop', () => {
+  it('knows a shop by its domain, whatever its sub-domain', () => {
+    expect(sameShop('https://www.converse.com/uk/p/1', 'https://www.converse.com/shop/p/2')).toBe(true);
+    expect(sameShop('https://en.zalando.de/a.html', 'https://www.zalando.de/b.html')).toBe(true);
+  });
+
+  it('tells two shops apart', () => {
+    expect(sameShop('https://www.jdsports.gr/p/1', 'https://www.adidas.com/us/p/1')).toBe(false);
+    expect(sameShop(null, 'https://www.adidas.com/us/p/1')).toBe(false);
   });
 });

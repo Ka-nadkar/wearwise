@@ -48,7 +48,7 @@ export function UrlForm({ value, onChange, onSubmit, busy, mode, compact = false
         <p className="hint">
           {mode === 'demo'
             ? 'In this demo, use one of the example products below.'
-            : 'Use the link of one product page, not a category or a search page.'}
+            : 'Works with product links from any shop. Use the link of one product, not a category or a search page.'}
         </p>
       )}
     </form>

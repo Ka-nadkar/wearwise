@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { hostnameOf, sameShop } from '../format.js';
 import { ListIcon } from './Icons.jsx';
 import { PanelFrame } from './PanelFrame.jsx';
 
@@ -38,8 +39,21 @@ function Row({ label, children }) {
   );
 }
 
-export function SpecsPanel({ panel }) {
-  const footer = <p className="hint">Only what the product page itself states is listed here.</p>;
+export function SpecsPanel({ panel, product = null }) {
+  const source = panel?.source_url;
+  const link = source && (
+    <a href={source} target="_blank" rel="noopener noreferrer">
+      {sameShop(source, product?.url) ? `another page of ${product.retailer}` : hostnameOf(source)}
+    </a>
+  );
+  const footer = source ? (
+    <p className="hint">
+      {sameShop(source, product?.url) ? <>As listed on {link}.</> : <>As listed by {link}, which sells the same product.</>} Only what
+      that page states is listed here.
+    </p>
+  ) : (
+    <p className="hint">Only what the product page itself states is listed here.</p>
+  );
   return (
     <PanelFrame
       id="specs"
