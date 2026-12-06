@@ -1,8 +1,9 @@
 """Orchestrator: runs the agents for one link and reports each result the moment it is ready.
 
-The resolver goes first because everything else needs to know what the product is. Prices, reviews
-and specs are independent of each other, so they run in parallel and are streamed in the order they
-finish. A failing agent costs only its own panel: the other two still arrive.
+The resolver goes first because everything else needs to know what the product is. When the shop's
+page cannot be used, the identifier finds the product from its link and from pages elsewhere. Prices,
+reviews and specs are independent of each other, so they run in parallel and are streamed in the
+order they finish. A failing agent costs only its own panel: the other two still arrive.
 """
 from __future__ import annotations
 
@@ -11,12 +12,25 @@ import logging
 from collections.abc import AsyncIterator, Awaitable, Collection
 from datetime import datetime, timezone
 
+from app.agents.identifier import identify_product, searchable
 from app.agents.prices import run_prices
-from app.agents.resolver import ResolveError, resolve_product
+from app.agents.resolver import PageUnreadable, ResolveError, resolve_product
 from app.agents.reviews import run_reviews
 from app.agents.specs import run_specs
 from app.clients.base import ExternalServiceError, LLMClient, RateLimited, SearchClient
-from app.events import DoneEvent, Event, FatalEvent, MetaEvent, PanelEvent, PricesEvent, ProductEvent, ReviewsEvent, SpecsEvent
+from app.core.urls import link_clues
+from app.events import (
+    DoneEvent,
+    Event,
+    FatalEvent,
+    MetaEvent,
+    PanelEvent,
+    PricesEvent,
+    ProductEvent,
+    ReviewsEvent,
+    SpecsEvent,
+    StageEvent,
+)
 from app.schemas import PricesPanel, ReviewsPanel, SpecsPanel
 
 logger = logging.getLogger(__name__)
@@ -61,7 +75,14 @@ async def analyze(
     """
     yield MetaEvent(url=url, mode=mode)
     try:
-        resolved = await resolve_product(url, search, llm)
+        try:
+            resolved = await resolve_product(url, search, llm)
+        except ResolveError as problem:
+            clues = link_clues(url)
+            if not searchable(clues, page_was_read=not isinstance(problem, PageUnreadable)):
+                raise
+            yield StageEvent(stage="identifying")
+            resolved = await identify_product(url, clues, search, llm)
     except ResolveError as error:
         yield FatalEvent(message=error.message)
         return
@@ -74,9 +95,11 @@ async def analyze(
     core = resolved.core
     yield ProductEvent(product=core)
 
+    # Reviews printed on another shop's page must not be credited to the pasted shop.
+    shop_page_text = "" if core.identified_from else resolved.page_text
     work = {
         "prices": run_prices(core, search, llm, exclude_urls=exclude_urls),
-        "reviews": run_reviews(core, resolved.page_text, search, llm),
+        "reviews": run_reviews(core, shop_page_text, search, llm),
         "specs": run_specs(core, resolved.page_text, llm),
     }
     tasks = [asyncio.create_task(_guarded(name, coroutine)) for name, coroutine in work.items()]

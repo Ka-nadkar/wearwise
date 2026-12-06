@@ -23,6 +23,19 @@ class ProductExtraction(BaseModel):
     image_url: str | None
 
 
+class ProductIdentification(BaseModel):
+    """The product a link points to, read from one of several pages found on the web."""
+
+    source: int | None  # the number of the page that shows this exact product, null when none does
+    title: str | None
+    brand: str | None
+    category: str | None
+    color: str | None
+    sku: str | None
+    price_text: str | None
+    image_url: str | None
+
+
 class OfferProposal(BaseModel):
     """What the AI read from one candidate page from another shop."""
 

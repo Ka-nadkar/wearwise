@@ -54,6 +54,7 @@ class TavilySearchClient:
                 url=item["url"],
                 content=item.get("content") or "",
                 raw_content=clean_page_text(item.get("raw_content")) or None,
+                images=tuple(markdown_image_urls(item.get("raw_content"), limit=limits.MAX_PAGE_IMAGES)),
             )
             for item in response.get("results", [])
             if item.get("url")

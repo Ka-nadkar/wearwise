@@ -5,10 +5,11 @@ import logging
 import pytest
 
 from app.clients.base import DemoDataMissing, ExternalServiceError, RateLimited
-from app.events import DoneEvent, FatalEvent, MetaEvent, PricesEvent, ProductEvent, ReviewsEvent, SpecsEvent
+from app.events import DoneEvent, FatalEvent, MetaEvent, PricesEvent, ProductEvent, ReviewsEvent, SpecsEvent, StageEvent
+from app.llm_schemas import ProductIdentification
 from app.orchestrator import BUSY, FAILED, analyze
 from tests import scenario
-from tests.fakes import FakeLLM, FakeSearch
+from tests.fakes import FakeLLM, FakeSearch, hit
 
 
 class DelayedLLM(FakeLLM):
@@ -69,11 +70,48 @@ async def test_each_panel_is_sent_as_soon_as_it_is_ready():
     assert [event.type for event in events[2:-1]] == ["reviews", "specs", "prices"]
 
 
-async def test_a_page_that_cannot_be_read_ends_the_stream_with_a_message_and_costs_nothing_more():
-    events, _, llm = await collect(search=FakeSearch())
-    assert [type(event) for event in events] == [MetaEvent, FatalEvent]
-    assert "could not read that page" in events[1].message
+async def test_a_page_that_cannot_be_read_or_found_elsewhere_ends_the_stream_without_asking_the_ai():
+    events, search, llm = await collect(search=FakeSearch())
+    assert [type(event) for event in events] == [MetaEvent, StageEvent, FatalEvent]
+    assert "could not find it in other shops" in events[-1].message
+    assert len(search.searches) == 2 and all(search.raw_content_asked)
     assert llm.calls == []
+
+
+async def test_a_page_that_cannot_be_read_behind_a_link_without_clues_costs_nothing_more():
+    search, llm = FakeSearch(), scenario.make_llm()
+    events = [event async for event in analyze("https://shop.example/view?id=7", search=search, llm=llm, mode="live")]
+    assert [type(event) for event in events] == [MetaEvent, FatalEvent]
+    assert "could not read that page" in events[-1].message
+    assert search.searches == [] and llm.calls == []
+
+
+async def test_a_product_whose_page_cannot_be_read_is_identified_from_another_shop():
+    footlocker_page = (
+        "Nike Air Force 1 '07 Men's Shoes - White. Style: CW2288-111. Now only €109.99. "
+        "Materials: Leather upper, rubber sole. Made in Vietnam. Wipe clean with a damp cloth. Select Size: 41 42 43. "
+        + "Free returns within 30 days. " * 8
+    )
+    search = scenario.make_search()
+    search.pages.pop(scenario.URL)  # the shop turns readers away
+    search.results["https://www.nike.com"] = [hit(scenario.FOOTLOCKER, "Nike Air Force 1 '07 - White", raw_content=footlocker_page)]
+    identification = ProductIdentification(
+        source=1, title="Nike Air Force 1 '07 Men's Shoes", brand="Nike", category="sneakers", color="White",
+        sku="CW2288-111", price_text="€109.99", image_url=None,
+    )
+    events, _, llm = await collect(search=search, llm=scenario.make_llm(identify=identification))
+
+    assert [event.type for event in events[:3]] == ["meta", "stage", "product"]
+    product = events[2].product
+    assert (product.title, product.retailer, product.identified_from) == (
+        "Nike Air Force 1 '07 Men's Shoes", "nike.com", scenario.FOOTLOCKER
+    )
+    assert (product.price, product.price_verified) == (None, False)  # Foot Locker's price is not Nike's
+    assert "resolve" not in llm.tasks() and "identify" in llm.tasks()
+    specs = panel_of(events, SpecsEvent)
+    assert specs.status == "ok" and specs.source_url == scenario.FOOTLOCKER
+    reviews_prompt = next(call["prompt"] for call in llm.calls if call["task"] == "reviews")
+    assert "the shop's own product page" not in reviews_prompt  # Foot Locker's text is not credited to Nike
 
 
 @pytest.mark.parametrize(

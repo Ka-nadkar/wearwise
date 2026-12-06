@@ -91,7 +91,8 @@ async def test_llm_for_an_unknown_product_or_task_fails(fixtures):
 
 class FakeLiveSearch:
     async def search(self, query, *, max_results=6, include_raw_content=False):
-        return [SearchHit(title="T", url="https://a.example", content="c" * 5000, raw_content="r" * 9000)]
+        images = tuple(f"https://a.example/{n}.jpg" for n in range(30))
+        return [SearchHit(title="T", url="https://a.example", content="c" * 5000, raw_content="r" * 20000, images=images)]
 
     async def extract(self, urls):
         text = "p" * (limits.ORIGIN_TEXT_CHARS * 2)  # longer than any page limit
@@ -113,7 +114,8 @@ async def test_recording_clips_text_and_replays_exactly_what_the_agents_saw(tmp_
     answer = await llm.generate(task="prices", subject=origin, system="s", prompt="p", schema=OfferProposals)
 
     assert len(hits[0].content) == limits.SNIPPET_CHARS
-    assert len(hits[0].raw_content) == limits.REVIEW_TEXT_CHARS
+    assert len(hits[0].raw_content) == max(limits.REVIEW_TEXT_CHARS, limits.IDENTIFY_TEXT_CHARS)
+    assert len(hits[0].images) == limits.MAX_PAGE_IMAGES
     assert len(pages[origin].text) == limits.ORIGIN_TEXT_CHARS
     assert len(pages["https://ok.example/other"].text) == limits.CANDIDATE_TEXT_CHARS
     assert len(pages[origin].images) == limits.MAX_PAGE_IMAGES

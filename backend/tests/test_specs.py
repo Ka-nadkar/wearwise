@@ -138,3 +138,12 @@ async def test_run_specs_asks_gemini_once_and_returns_only_what_the_page_support
     assert panel.materials == ["99% cotton"] and panel.sizes == ["30"] and panel.origin == "Made in Portugal"
     assert llm.tasks() == ["specs"]
     assert "Machine wash cold" in llm.calls[0]["prompt"]
+
+
+async def test_details_read_off_another_shops_page_name_that_page():
+    core = CORE.model_copy(update={"identified_from": "https://www.denimshop.example/501"})
+    panel = await run_specs(core, PAGE, FakeLLM({"specs": spec(materials=["99% cotton"])}))
+    assert panel.source_url == "https://www.denimshop.example/501"
+    empty = await run_specs(core, PAGE, FakeLLM({"specs": spec()}))
+    assert empty.status == "insufficient_data" and empty.source_url is None
+    assert (await run_specs(CORE, PAGE, FakeLLM({"specs": spec(materials=["99% cotton"])}))).source_url is None

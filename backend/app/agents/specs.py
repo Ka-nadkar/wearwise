@@ -121,8 +121,15 @@ def verify_specs(text: str, extraction: SpecExtraction) -> SpecsPanel:
 
 
 async def run_specs(core: ProductCore, page_text: str, llm: LLMClient) -> SpecsPanel:
-    """Read the specifications off the pasted page. No search is needed: the page itself is the source."""
+    """Read the specifications off the product page. No search is needed: the page itself is the source.
+
+    That is the pasted page, or the page the product was identified from when the shop's own page
+    could not be read; the panel then names it.
+    """
     answer = await llm.generate(
         task="specs", subject=core.url, system=SYSTEM, prompt=build_prompt(core, page_text), schema=SpecExtraction
     )
-    return verify_specs(page_text, answer)
+    panel = verify_specs(page_text, answer)
+    if panel.status == "ok" and core.identified_from:
+        panel.source_url = core.identified_from
+    return panel

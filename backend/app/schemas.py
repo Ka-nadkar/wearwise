@@ -68,6 +68,9 @@ class ProductCore(BaseModel):
     currency: str | None = None
     price_verified: bool = False  # True when the price was also found in the page text
     image_url: str | None = None
+    # The page the facts were read from when the shop's own page could not be read: the same
+    # product at another shop. The shop's own price is then unknown.
+    identified_from: str | None = None
 
 
 class Offer(BaseModel):
@@ -126,6 +129,7 @@ class SpecsPanel(BaseModel):
     fit: str | None = None
     origin: str | None = None
     features: list[str] = Field(default_factory=list)
+    source_url: str | None = None  # the page the details were read from, when it is not the shop's own page
 
 
 class AnalysisResult(BaseModel):

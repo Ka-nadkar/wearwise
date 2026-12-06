@@ -1,7 +1,7 @@
 """Tests for the resolver: only facts that the page text supports survive."""
 import pytest
 
-from app.agents.resolver import ResolveError, resolve_product, verify_extraction
+from app.agents.resolver import PageUnreadable, ResolveError, resolve_product, verify_extraction
 from app.llm_schemas import ProductExtraction
 from tests.fakes import FakeLLM, FakeSearch, page
 
@@ -115,6 +115,6 @@ async def test_resolve_product_reads_the_page_and_asks_gemini_once():
 @pytest.mark.parametrize("pages", [{}, {URL: page(URL, "too short")}])
 async def test_an_unreadable_page_is_reported_without_calling_gemini(pages):
     llm = FakeLLM({"resolve": proposal()})
-    with pytest.raises(ResolveError, match="could not read that page"):
+    with pytest.raises(PageUnreadable, match="could not read that page"):
         await resolve_product(URL, FakeSearch(pages=pages), llm)
     assert llm.calls == []

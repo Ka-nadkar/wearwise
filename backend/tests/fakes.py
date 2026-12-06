@@ -16,8 +16,8 @@ def page(url: str, text: str, images: Sequence[str] = ()) -> ExtractedPage:
     return ExtractedPage(url=url, text=text, images=tuple(images))
 
 
-def hit(url: str, title: str, content: str = "", raw_content: str | None = None) -> SearchHit:
-    return SearchHit(title=title, url=url, content=content, raw_content=raw_content)
+def hit(url: str, title: str, content: str = "", raw_content: str | None = None, images: Sequence[str] = ()) -> SearchHit:
+    return SearchHit(title=title, url=url, content=content, raw_content=raw_content, images=tuple(images))
 
 
 class FakeSearch:

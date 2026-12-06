@@ -2,7 +2,7 @@
 
 They travel as NDJSON, one JSON object per line. The browser draws each panel the moment its event
 arrives, so a slow panel never holds back a fast one. Every event has a ``type`` the browser can
-switch on: ``meta``, ``product``, ``prices``, ``reviews``, ``specs``, ``fatal`` or ``done``.
+switch on: ``meta``, ``stage``, ``product``, ``prices``, ``reviews``, ``specs``, ``fatal`` or ``done``.
 """
 from __future__ import annotations
 
@@ -27,6 +27,14 @@ class MetaEvent(_Event):
     url: str
     mode: str
     cached: bool = False
+
+
+class StageEvent(_Event):
+    """A longer road was taken: the shop's page could not be used, so the product is being
+    identified from its link and from pages elsewhere on the web."""
+
+    type: Literal["stage"] = "stage"
+    stage: Literal["identifying"]
 
 
 class ProductEvent(_Event):
@@ -67,7 +75,7 @@ class DoneEvent(_Event):
 
 
 PanelEvent = PricesEvent | ReviewsEvent | SpecsEvent
-Event = MetaEvent | ProductEvent | PricesEvent | ReviewsEvent | SpecsEvent | FatalEvent | DoneEvent
+Event = MetaEvent | StageEvent | ProductEvent | PricesEvent | ReviewsEvent | SpecsEvent | FatalEvent | DoneEvent
 
 
 def events_for(result: AnalysisResult, *, cached: bool = False) -> list[Event]:

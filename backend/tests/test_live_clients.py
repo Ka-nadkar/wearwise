@@ -94,6 +94,7 @@ async def test_page_text_arrives_without_images_and_link_addresses():
     hits = await client.search("q", include_raw_content=True)
     pages = await client.extract(["https://shop.example/p"])
     assert hits[0].raw_content == "Review Great"
+    assert hits[0].images == ("https://i.example/1.jpg",)  # a found page's pictures travel separately too
     assert pages["https://shop.example/p"].text == "Men €99.99"
     assert pages["https://shop.example/p"].images == ("https://i.example/1.jpg",)  # the addresses still travel separately
 

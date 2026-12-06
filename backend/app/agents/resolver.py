@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from typing import Protocol
 
 from app import limits
 from app.clients.base import LLMClient, SearchClient
@@ -23,6 +24,10 @@ SYSTEM = (
     "Copy names and values exactly as the page prints them, in the page's own language."
 )
 
+UNREADABLE = "I could not read that page. Some shops block automated readers, so try the link of another product page."
+NOT_A_PRODUCT = "That page does not look like a single product page. Paste the link of one product."
+NAME_NOT_CONFIRMED = "I could not confirm the product name on that page, so I will not guess. Try another link."
+
 
 class ResolveError(Exception):
     """The link cannot be turned into a product. The message is safe to show to the user."""
@@ -32,10 +37,23 @@ class ResolveError(Exception):
         self.message = message
 
 
+class PageUnreadable(ResolveError):
+    """The page could not be read at all, so nothing is known about it beyond its link."""
+
+
 @dataclass(frozen=True)
 class ResolvedProduct:
     core: ProductCore
     page_text: str  # the text every fact was checked against; the specs agent reads it too
+
+
+class ProposedDetails(Protocol):
+    """The details every product proposal carries, whichever step asked for it."""
+
+    brand: str | None
+    category: str | None
+    color: str | None
+    sku: str | None
 
 
 def build_prompt(url: str, text: str) -> str:
@@ -61,12 +79,13 @@ _NOT_A_PRODUCT_IMAGE = re.compile(
 )  # the shop's own decoration: header menus, promotions and the like
 
 
-def _clean(value: str | None, limit: int) -> str | None:
+def clean_value(value: str | None, limit: int) -> str | None:
+    """A proposed value on one line, cut to ``limit`` characters; None when nothing is left."""
     cleaned = re.sub(r"\s+", " ", value or "").strip()
     return cleaned[:limit] or None
 
 
-def _pick_image(proposed: str | None, images: tuple[str, ...], text: str) -> str | None:
+def pick_image(proposed: str | None, images: tuple[str, ...], text: str) -> str | None:
     """Use the image Gemini named only if the page shows it, else the first image that looks like a photo."""
 
     def usable(url: str) -> bool:
@@ -80,27 +99,35 @@ def _pick_image(proposed: str | None, images: tuple[str, ...], text: str) -> str
     return None
 
 
+def checked_details(url: str, proposal: ProposedDetails, text: str) -> dict[str, str | None]:
+    """Brand, category, colour and style code of a proposal, each kept only when ``text`` supports it.
+
+    A brand also counts when it is the shop itself (adidas on adidas.com), because brand shops
+    rarely print their own name next to the product.
+    """
+    brand = clean_value(proposal.brand, 60)
+    if brand and not (is_grounded(brand, text) or fold(brand).replace(" ", "") in hostname(url)):
+        brand = None
+    color = clean_value(proposal.color, 40)
+    if color and not is_grounded(color, text):
+        color = None
+    sku = clean_value(proposal.sku, 40)
+    if sku and not (len(alnum(sku)) >= 4 and alnum(sku) in alnum(text)):
+        sku = None
+    return {"brand": brand, "category": clean_value(proposal.category, 60), "color": color, "sku": sku}
+
+
 def verify_extraction(url: str, proposal: ProductExtraction, text: str, images: tuple[str, ...] = ()) -> ProductCore:
     """Keep only the proposed facts the page supports.
 
     Raises:
         ResolveError: when the page is not a single product page or its name cannot be confirmed.
     """
-    title = _clean(proposal.title, 160)
+    title = clean_value(proposal.title, 160)
     if not proposal.is_product_page or not title:
-        raise ResolveError("That page does not look like a single product page. Paste the link of one product.")
+        raise ResolveError(NOT_A_PRODUCT)
     if not is_grounded(title, text, min_overlap=0.6):
-        raise ResolveError("I could not confirm the product name on that page, so I will not guess. Try another link.")
-
-    brand = _clean(proposal.brand, 60)
-    if brand and not (is_grounded(brand, text) or fold(brand).replace(" ", "") in hostname(url)):
-        brand = None
-    color = _clean(proposal.color, 40)
-    if color and not is_grounded(color, text):
-        color = None
-    sku = _clean(proposal.sku, 40)
-    if sku and not (len(alnum(sku)) >= 4 and alnum(sku) in alnum(text)):
-        sku = None
+        raise ResolveError(NAME_NOT_CONFIRMED)
 
     price = parse_price(proposal.price_text)
     verified = price is not None and price_in_text(price, text)
@@ -108,25 +135,25 @@ def verify_extraction(url: str, proposal: ProductExtraction, text: str, images: 
         url=url,
         retailer=hostname(url),
         title=title,
-        brand=brand,
-        category=_clean(proposal.category, 60),
-        color=color,
-        sku=sku,
+        **checked_details(url, proposal, text),
         price=float(price.amount) if price and verified else None,
         currency=price.currency if price and verified else None,
         price_verified=verified,
-        image_url=_pick_image(proposal.image_url, images, text),
+        image_url=pick_image(proposal.image_url, images, text),
     )
 
 
 async def resolve_product(url: str, search: SearchClient, llm: LLMClient) -> ResolvedProduct:
-    """Read the page behind ``url`` and return the verified product facts and the text they came from."""
+    """Read the page behind ``url`` and return the verified product facts and the text they came from.
+
+    Raises:
+        PageUnreadable: when the page cannot be read.
+        ResolveError: when it was read but shows no single product that can be confirmed.
+    """
     pages = await search.extract([url])
     page = pages.get(url)
     if page is None or len(page.text.strip()) < limits.MIN_PAGE_CHARS:
-        raise ResolveError(
-            "I could not read that page. Some shops block automated readers, so try the link of another product page."
-        )
+        raise PageUnreadable(UNREADABLE)
     text = page.text[: limits.ORIGIN_TEXT_CHARS]
     proposal = await llm.generate(
         task="resolve", subject=url, system=SYSTEM, prompt=build_prompt(url, text), schema=ProductExtraction

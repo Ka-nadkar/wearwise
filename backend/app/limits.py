@@ -17,3 +17,9 @@ MAX_PAGE_IMAGES = 24  # picture addresses kept for a page; the product photo is 
 MIN_PAGE_CHARS = 200  # shorter pages are treated as unreadable
 MAX_CANDIDATES = 6  # pages from other shops that are read and priced
 MAX_REVIEW_SOURCES = 6  # pages that are read for review opinions
+
+# When a shop's own page cannot be read, the product is identified from its link and from pages the
+# search finds elsewhere. Gemini compares a few of them; the one it picks is also the specs' source.
+IDENTIFY_TEXT_CHARS = 8_000  # one page found while identifying a product
+MAX_IDENTIFY_PAGES = 3  # pages compared to find the product behind a link
+IDENTIFY_SEARCH_RESULTS = 5  # results asked for per search while identifying

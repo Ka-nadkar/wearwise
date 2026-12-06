@@ -54,11 +54,13 @@ def test_fresh_asks_the_services_again(client, llm):
     assert len(llm.calls) == 2 * calls
 
 
-def test_a_page_that_cannot_be_read_ends_the_stream_with_a_message(client, search):
+def test_a_page_that_cannot_be_read_or_found_elsewhere_ends_the_stream_with_a_message(client, search):
     search.pages.clear()
+    search.results.clear()
     stream = events(client)
-    assert types(stream) == ["meta", "fatal"]
-    assert "could not read that page" in stream[1]["message"]
+    assert types(stream) == ["meta", "stage", "fatal"]
+    assert stream[1]["stage"] == "identifying"
+    assert "could not find it in other shops" in stream[2]["message"]
 
 
 def test_a_link_that_is_not_a_link_is_refused_with_a_plain_sentence(client):

@@ -23,6 +23,7 @@ class SearchHit:
     url: str
     content: str  # the short snippet the search engine picked
     raw_content: str | None = None  # the full page text, when it was asked for
+    images: tuple[str, ...] = ()  # the page's pictures, found in the full page text
 
 
 @dataclass(frozen=True)

@@ -52,7 +52,7 @@ class Fixtures:
                 None if page is None else ExtractedPage(url=url, text=page["text"], images=tuple(page.get("images", ())))
             )
         for query, hits in recording.get("search", {}).items():
-            self._searches[query] = [SearchHit(**hit) for hit in hits]
+            self._searches[query] = [SearchHit(**{**hit, "images": tuple(hit.get("images", ()))}) for hit in hits]
         for task, answer in recording.get("llm", {}).items():
             self._answers[(task, product_key)] = answer
 
@@ -134,7 +134,9 @@ class RecordingSearchClient:
                 title=hit.title,
                 url=hit.url,
                 content=hit.content[: limits.SNIPPET_CHARS],
-                raw_content=_clip(hit.raw_content, limits.REVIEW_TEXT_CHARS),
+                # as much as any agent reads of a found page: the reviews agent or the identifier
+                raw_content=_clip(hit.raw_content, max(limits.REVIEW_TEXT_CHARS, limits.IDENTIFY_TEXT_CHARS)),
+                images=hit.images[: limits.MAX_PAGE_IMAGES],
             )
             for hit in hits
         ]
