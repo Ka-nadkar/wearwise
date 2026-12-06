@@ -7,7 +7,11 @@ page never lives there, and rejecting them early gives a clearer error message.
 from __future__ import annotations
 
 import ipaddress
-from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+import re
+from dataclasses import dataclass
+from urllib.parse import parse_qsl, unquote, urlencode, urlsplit, urlunsplit
+
+from app.core.text import STOPWORDS
 
 MAX_URL_LENGTH = 2048
 
@@ -100,3 +104,81 @@ def url_key(url: str) -> str:
         return normalize_url(url)
     except ValueError:
         return url
+
+
+@dataclass(frozen=True)
+class LinkClues:
+    """What a product link itself says about the product.
+
+    Most shops write the product's name and its style or article code into the link, as in
+    adidas.com/us/samba-og-shoes/B75806.html. When the page behind a link cannot be read, these
+    clues are what is left to find the product by.
+    """
+
+    site: str  # the shop's name, from its domain: "adidas"
+    words: tuple[str, ...]  # the name words of the link's slug: ("samba", "og", "shoes")
+    codes: tuple[str, ...]  # style or article codes: ("B75806",)
+
+
+_FILE_EXTENSION = re.compile(r"\.(?:html?|php|aspx?|jsp)$", re.IGNORECASE)
+_LOCALE = re.compile(r"^[a-z]{2}(?:[-_][a-z]{2})?$", re.IGNORECASE)  # "us", "en-gb", "en_US"
+_SEPARATOR = re.compile(r"[-_.+,\s]+")
+# Words of the shops' address schemes, which say nothing about the product.
+_PATH_WORDS = frozenset(
+    "p t dp pd pdp prd product products productpage item items detail details catalog catalogue "
+    "collection collections category categories html www".split()
+)
+MAX_LINK_CODES = 3
+
+
+def _is_code(text: str) -> bool:
+    """A style or article code: five or more letters and digits, at least one of them a digit.
+
+    Dashes may join pieces when every piece has a digit or is very short, so "CW2288-111" is one
+    code while "air-force-1" is a name. Codes are written in one case; a mix such as "E5NnNyBr"
+    is a shop's internal page id, which no other page would show.
+    """
+    pieces = [piece for piece in re.split(r"[-_]", text) if piece]
+    compact = "".join(pieces)
+    return (
+        5 <= len(compact) <= 24
+        and compact.isascii()
+        and compact.isalnum()
+        and any(ch.isdigit() for ch in compact)
+        and not (any(ch.islower() for ch in compact) and any(ch.isupper() for ch in compact))
+        and all(len(piece) <= 3 or any(ch.isdigit() for ch in piece) for piece in pieces)
+    )
+
+
+def link_clues(url: str) -> LinkClues:
+    """Read the shop's name, the product's name words and its codes out of a product link.
+
+    The name comes from the path segment with the most words, because that is the product's slug;
+    the other segments are mostly categories. Locale segments ("en-gb") and address words ("p",
+    "products") are skipped, and a variant code such as "k11" is neither a word nor a code.
+    """
+    parts = urlsplit(url)
+    site = registered_domain(hostname(url)).split(".")[0]
+    codes: list[str] = []
+    words: list[str] = []
+    for raw in parts.path.split("/"):
+        segment = _FILE_EXTENSION.sub("", unquote(raw)).strip()
+        if not segment or _LOCALE.match(segment):
+            continue
+        if _is_code(segment):
+            codes.append(segment)
+            continue
+        segment_words: list[str] = []
+        for piece in _SEPARATOR.split(segment):
+            if _is_code(piece):
+                codes.append(piece)
+            elif piece.isalpha() or (piece.isdigit() and len(piece) <= 4):  # model numbers: "501", "70"
+                word = piece.lower()
+                if word not in _PATH_WORDS and word not in STOPWORDS and (len(word) > 1 or word.isdigit()):
+                    segment_words.append(word)
+        if len(segment_words) >= 2 and len(segment_words) >= len(words):
+            words = segment_words
+    codes += [value for _, value in parse_qsl(parts.query) if _is_code(value)]
+    return LinkClues(
+        site=site, words=tuple(dict.fromkeys(words)), codes=tuple(dict.fromkeys(codes))[:MAX_LINK_CODES]
+    )
