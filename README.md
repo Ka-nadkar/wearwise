@@ -161,7 +161,7 @@ The tests need the development requirements, which add pytest:
 
 ```bash
 python -m pip install -r backend/requirements-dev.txt
-python -m pytest backend           # 412 tests, offline, about ten seconds
+python -m pytest backend           # 419 tests, offline, about ten seconds
 python -m pytest backend -m live   # 2 smoke tests against the real services, with keys in .env
 npm --prefix frontend ci           # once
 npm --prefix frontend test         # 73 tests

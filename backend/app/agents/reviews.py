@@ -12,7 +12,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
 from app import limits
-from app.agents.common import product_name
+from app.agents.common import product_name, system_prompt
 from app.clients.base import LLMClient, SearchClient, SearchHit
 from app.core.text import quote_supported, tokens
 from app.core.urls import hostname, registered_domain, url_key
@@ -30,7 +30,7 @@ MAX_QUOTE_CHARS = 300
 MAX_SUMMARY_CHARS = 320
 SEARCH_RESULTS = 8
 
-SYSTEM = (
+SYSTEM = system_prompt(
     "You summarise what buyers and independent reviewers say about one fashion product, using only "
     "the sources you are given. Every strength and weakness you report must carry a short quote "
     "copied word for word from one source. Never invent or paraphrase a quote."

@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from app import limits
+from app.agents.common import system_prompt
 from app.clients.base import LLMClient, SearchClient
 from app.core.pricing import parse_price, price_in_text
 from app.core.text import alnum, fold, is_grounded
@@ -18,7 +19,7 @@ from app.core.urls import hostname
 from app.llm_schemas import ProductExtraction
 from app.schemas import ProductCore
 
-SYSTEM = (
+SYSTEM = system_prompt(
     "You extract facts about one fashion product from the text of a web page. "
     "Use only the text you are given. Never guess: when a fact is not on the page, answer null. "
     "Copy names and values exactly as the page prints them, in the page's own language."

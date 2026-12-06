@@ -9,6 +9,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable
 
+from app.agents.common import system_prompt
 from app.clients.base import LLMClient
 from app.core.text import fold, is_grounded
 from app.llm_schemas import SpecExtraction
@@ -22,7 +23,7 @@ MAX_ITEM_CHARS = 100
 MAX_VALUE_CHARS = 80
 MAX_SIZE_CHARS = 16
 
-SYSTEM = (
+SYSTEM = system_prompt(
     "You copy the specifications of one fashion product from the text of its web page. "
     "Use only the text you are given and copy each item as the page prints it, in the page's own "
     "language. Never guess: when the page does not say, leave a list empty and a value null."

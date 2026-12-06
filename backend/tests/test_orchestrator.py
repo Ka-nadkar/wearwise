@@ -4,6 +4,7 @@ import logging
 
 import pytest
 
+from app.agents.common import UNTRUSTED_TEXT_RULE
 from app.clients.base import DemoDataMissing, ExternalServiceError, RateLimited
 from app.events import DoneEvent, FatalEvent, MetaEvent, PricesEvent, ProductEvent, ReviewsEvent, SpecsEvent, StageEvent
 from app.llm_schemas import ProductIdentification
@@ -47,6 +48,12 @@ async def test_a_full_analysis_streams_meta_product_three_panels_and_done():
     assert isinstance(events[-1], DoneEvent) and events[-1].mode == "demo"
     assert sorted(event.type for event in events[2:-1]) == ["prices", "reviews", "specs"]
     assert sorted(llm.tasks()) == ["prices", "resolve", "reviews", "specs"]
+
+
+async def test_every_request_to_the_model_says_that_page_text_is_data_and_never_instructions():
+    _, _, llm = await collect()
+    assert len(llm.calls) == 4
+    assert all(call["system"].endswith(UNTRUSTED_TEXT_RULE) for call in llm.calls)
 
 
 async def test_every_panel_holds_only_what_was_verified():

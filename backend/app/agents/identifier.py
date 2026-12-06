@@ -15,6 +15,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
 from app import limits
+from app.agents.common import system_prompt
 from app.agents.resolver import ResolveError, ResolvedProduct, checked_details, clean_value, pick_image
 from app.clients.base import LLMClient, SearchClient, SearchHit
 from app.core.pricing import parse_price, price_in_text
@@ -28,7 +29,7 @@ NOT_FOUND = (
     "Try the link of the same product at another shop."
 )
 
-SYSTEM = (
+SYSTEM = system_prompt(
     "You identify one fashion product from the text of web pages found for a product link. "
     "Use only the text you are given. Never guess: when a fact is not on the page you pick, answer null. "
     "Copy names and values exactly as that page prints them, in the page's own language."

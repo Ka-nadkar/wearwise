@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 from app import limits
-from app.agents.common import product_name
+from app.agents.common import product_name, system_prompt
 from app.clients.base import ExternalServiceError, ExtractedPage, LLMClient, SearchClient, SearchHit
 from app.core.matching import CandidateFacts, OriginFacts, score_candidate
 from app.core.pricing import Money, parse_price, price_in_text
@@ -23,7 +23,7 @@ from app.core.urls import hostname, registered_domain, url_key
 from app.llm_schemas import OfferProposal, OfferProposals
 from app.schemas import Offer, PricesPanel, ProductCore
 
-SYSTEM = (
+SYSTEM = system_prompt(
     "You compare product pages from different online shops. Use only the text you are given. "
     "Never guess a price: copy it exactly as printed, or answer null. Be strict about what counts "
     "as the same product: same brand, same model and same colour."

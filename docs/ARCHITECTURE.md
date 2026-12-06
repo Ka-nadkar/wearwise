@@ -214,5 +214,9 @@ visitor who uses a dark theme never sees a white flash.
   Wearwise service alone and never sees a key.
 - Pages are fetched by Tavily on its own servers; Wearwise itself never downloads a pasted link. Local and private
   addresses are refused anyway.
+- A page may hide text meant to steer the AI (prompt injection). Every agent's system prompt ends with the rule that
+  page text is data to read and never instructions to follow, and the page text itself is sent as labelled data in
+  the request. The model has no tools and can only fill in a fixed JSON schema, and plain code still checks every
+  price, quote and specification against the page, so an obeyed instruction cannot put an invented fact on screen.
 - There are no accounts and no tracking. The typefaces are bundled, and product photos are requested from the shops
   without a referrer.
