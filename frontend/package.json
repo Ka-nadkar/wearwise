@@ -1,0 +1,24 @@
+{
+  "name": "wearwise-frontend",
+  "private": true,
+  "version": "1.0.0",
+  "description": "The Wearwise web interface. `npm run build` writes it into backend/app/static, where the back-end serves it.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@fontsource-variable/dm-sans": "^5.3.0",
+    "@fontsource-variable/fraunces": "^5.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  }
+}
