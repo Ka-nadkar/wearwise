@@ -115,7 +115,8 @@ def test_each_sample_shows_what_it_was_chosen_to_show(demo):
 def test_a_link_that_was_never_recorded_gets_a_friendly_message(demo):
     stream = analyse(demo, "https://shop.example/never-recorded")
     assert [event["type"] for event in stream] == ["meta", "fatal"]
-    assert "sample products" in stream[1]["message"]
+    assert "example products" in stream[1]["message"]
+    assert "key" not in stream[1]["message"].lower()  # a shopper has no API keys to add
 
 
 def test_rejecting_an_offer_in_demo_mode_recomputes_the_best_price(demo):

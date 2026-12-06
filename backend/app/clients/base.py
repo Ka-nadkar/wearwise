@@ -80,9 +80,6 @@ class DemoDataMissing(ExternalServiceError):
 
     def __init__(
         self,
-        message: str = (
-            "This demo only knows its sample products. Pick one of the examples, "
-            "or add your API keys to analyse any link."
-        ),
+        message: str = "This demo only knows its example products. Pick one of them to see how Wearwise works.",
     ) -> None:
         super().__init__("demo", message)
