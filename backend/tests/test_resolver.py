@@ -83,6 +83,19 @@ def test_an_invented_image_is_replaced_by_the_first_photo_the_page_has():
     assert core.image_url == "https://static.nike.com/photos/af1-side.jpg"
 
 
+def test_a_shops_promotion_banners_are_not_taken_for_the_product_photo():
+    menu_banners = (
+        "https://content.shop.com/promo_upload/2026/Flyout_general.jpg",
+        "https://content.shop.com/promo_upload/2026/Flyout_men.jpeg",
+    )
+    assert verify_extraction(URL, proposal(), PAGE_TEXT, images=menu_banners).image_url is None
+
+
+def test_a_product_photo_listed_after_the_promotion_banners_is_still_found():
+    images = ("https://content.shop.com/promo_upload/2026/Flyout_men.jpg", "https://cdn.shop.com/items/af1-side.jpg")
+    assert verify_extraction(URL, proposal(), PAGE_TEXT, images=images).image_url == "https://cdn.shop.com/items/af1-side.jpg"
+
+
 def test_no_image_is_better_than_a_doubtful_one():
     core = verify_extraction(URL, proposal(image_url="https://made.up/af1.jpg"), PAGE_TEXT, images=("https://x/logo.png", "not a url"))
     assert core.image_url is None

@@ -56,7 +56,9 @@ PAGE TEXT:
 
 
 _IMAGE_EXTENSION = re.compile(r"\.(?:jpe?g|png|webp|avif)(?:$|[?#])", re.IGNORECASE)
-_NOT_A_PRODUCT_IMAGE = re.compile(r"logo|icon|sprite|badge|banner|favicon|avatar|payment|flag", re.IGNORECASE)
+_NOT_A_PRODUCT_IMAGE = re.compile(
+    r"logo|icon|sprite|badge|banner|favicon|avatar|payment|flag|promo|flyout|campaign|newsletter|placeholder", re.IGNORECASE
+)  # the shop's own decoration: header menus, promotions and the like
 
 
 def _clean(value: str | None, limit: int) -> str | None:
