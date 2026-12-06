@@ -61,3 +61,8 @@ def test_money_minor_units_round_half_up():
 def test_money_matches_ignores_sub_cent_differences():
     assert Money(Decimal("10.00"), "EUR").matches(Money(Decimal("10.004"), "EUR"))
     assert not Money(Decimal("10.00"), "EUR").matches(Money(Decimal("10.01"), "EUR"))
+
+
+def test_a_style_code_at_the_end_of_a_line_is_not_read_as_a_price():
+    text = "Article number: B75806\n€110.00\nFree delivery over €50"
+    assert find_prices(text) == [Money(Decimal("110.00"), "EUR"), Money(Decimal("50"), "EUR")]

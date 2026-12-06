@@ -27,8 +27,12 @@ _CODES = ("EUR", "GBP", "USD", "CAD", "AUD", "CHF", "SEK", "NOK", "DKK", "PLN")
 # A number is either grouped ("1.299,00", "1,299.00", "1 299,00") or plain ("59,99", "59.99", "49").
 _NUMBER = r"(?:\d{1,3}(?:[   .,]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?)"
 _CURRENCY = r"(?:US\$|CA\$|AU\$|C\$|A\$|[€£$]|zł|EUR|GBP|USD|CAD|AUD|CHF|SEK|NOK|DKK|PLN)"
+# A currency and its amount stand on one line, and an amount never starts inside a word: otherwise
+# a style code such as B75806 at the end of one line would join the € that opens the next.
+_GAP = "[ \u00a0\u202f]?"  # a space, or a space that does not break
 _PRICE = re.compile(
-    rf"(?:(?P<cur1>{_CURRENCY})\s?(?P<num1>{_NUMBER})|(?P<num2>{_NUMBER})\s?(?P<cur2>{_CURRENCY})(?![A-Za-z]))",
+    rf"(?:(?P<cur1>{_CURRENCY}){_GAP}(?P<num1>{_NUMBER})"
+    rf"|(?<![A-Za-z0-9])(?P<num2>{_NUMBER}){_GAP}(?P<cur2>{_CURRENCY})(?![A-Za-z]))",
     re.IGNORECASE,
 )
 
