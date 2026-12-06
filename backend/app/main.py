@@ -67,6 +67,7 @@ def create_app(
     )
     app.state.settings = settings
     app.state.fixtures = fixtures
+    app.state.samples = [system.sample_link(fixtures, sample) for sample in fixtures.samples]  # verified once, not per request
     app.state.engine = engine
     app.state.service = AnalysisService(search, llm, mode=settings.mode, ttl_seconds=settings.cache_ttl_seconds)
 

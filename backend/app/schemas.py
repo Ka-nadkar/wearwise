@@ -18,11 +18,20 @@ Sentiment = Literal["positive", "mixed", "negative"]
 
 
 class SampleLink(BaseModel):
-    """A product link offered as a one-click example."""
+    """A product link offered as a one-click example, with the facts its tile on the home page shows.
+
+    The facts are optional: an example whose recording cannot be verified is still a working link.
+    """
 
     slug: str
     label: str
     url: str
+    brand: str | None = None
+    title: str | None = None
+    retailer: str | None = None
+    price: float | None = None
+    currency: str | None = None
+    image_url: str | None = None
 
 
 class ConfigResponse(BaseModel):

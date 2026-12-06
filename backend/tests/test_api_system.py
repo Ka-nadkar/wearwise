@@ -19,7 +19,12 @@ def test_config_lists_the_sample_products_found_in_the_recordings(make_app, tmp_
     (recordings / "af1.json").write_text(json.dumps(recording), encoding="utf-8")
     with TestClient(make_app(fixtures_dir=recordings)) as client:
         body = client.get("/api/config").json()
-    assert body == {"mode": "demo", "cache_ttl_seconds": 900, "samples": [{"slug": "af1", "label": "Nike Air Force 1", "url": URL}]}
+    plain = {"brand": None, "title": None, "retailer": None, "price": None, "currency": None, "image_url": None}
+    assert body == {  # nothing recorded to verify, so the example is only a link
+        "mode": "demo",
+        "cache_ttl_seconds": 900,
+        "samples": [{"slug": "af1", "label": "Nike Air Force 1", "url": URL, **plain}],
+    }
 
 
 def test_config_without_recordings_has_no_samples(client):

@@ -63,6 +63,30 @@ def test_the_samples_are_offered_as_examples(demo):
     assert {sample["url"] for sample in body["samples"]} == {recording["url"] for recording in RECORDINGS.values()}
 
 
+def examples(client):
+    return {sample["slug"]: sample for sample in client.get("/api/config").json()["samples"]}
+
+
+def test_an_example_tile_carries_the_verified_facts_of_its_product(demo):
+    nike = examples(demo)["nike-air-force-1"]
+    assert (nike["brand"], nike["title"], nike["retailer"]) == ("Nike", "Nike Air Force 1 '07", "nike.com")
+    assert (nike["price"], nike["currency"]) == (119.99, "EUR")
+    assert nike["image_url"].startswith("https://static.nike.com/")
+
+
+def test_an_example_without_a_trustworthy_photo_has_none(demo):
+    # every picture recorded for this page is the shop's menu banner, and a banner is not the product
+    assert examples(demo)["patagonia-better-sweater"]["image_url"] is None
+
+
+@pytest.mark.parametrize("slug", SLUGS)
+def test_an_example_tile_shows_exactly_what_an_analysis_of_its_link_finds(demo, slug):
+    tile = examples(demo)[slug]
+    product = panels(analyse(demo, tile["url"]))["product"]["product"]
+    for field in ("brand", "title", "retailer", "price", "currency", "image_url"):
+        assert tile[field] == product[field], field
+
+
 @pytest.mark.parametrize("slug", SLUGS)
 def test_a_sample_replays_as_a_complete_analysis(demo, slug):
     stream = analyse(demo, RECORDINGS[slug]["url"])
