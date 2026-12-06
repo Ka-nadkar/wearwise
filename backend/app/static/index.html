@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Paste a fashion product link. Wearwise shows where the same item costs less, what buyers say and what it is made of, with every price and quote checked against the shop's own page." />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#3b1f4e" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="./favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <link rel="manifest" href="./manifest.json" />
+    <script>
+      // Put the right theme on the page before the first paint, so a dark visitor never sees a white flash.
+      // This repeats the few lines of src/theme.js that read the saved pick; keep the two in step.
+      (function () {
+        var theme = null;
+        try {
+          theme = window.localStorage.getItem('wearwise-theme');
+        } catch (error) {
+          /* storage is blocked: follow the system */
+        }
+        if (theme !== 'light' && theme !== 'dark') {
+          theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        document.documentElement.setAttribute('data-theme', theme);
+        if (theme === 'dark') document.querySelector('meta[name="theme-color"]').setAttribute('content', '#130a1a');
+      })();
+    </script>
+    <title>Wearwise: compare fashion prices, reviews and materials</title>
+    <script type="module" crossorigin src="./assets/index-De09wDYx.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-C-frzb3f.css">
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to the content</a>
+    <div id="root"></div>
+    <noscript>Wearwise needs JavaScript to show its results.</noscript>
+  </body>
+</html>
