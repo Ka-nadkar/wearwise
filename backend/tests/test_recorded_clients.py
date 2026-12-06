@@ -13,7 +13,7 @@ from app.clients.recorded import (
     RecordingSearchClient,
     build_recording,
 )
-from app.llm_schemas import OfferProposal, OfferProposals
+from app.llm_schemas import OfferProposal, OfferProposals, ProductExtraction
 
 PRODUCT_URL = "https://shop.example/p/linen-shirt"
 
@@ -34,7 +34,13 @@ def fixtures(tmp_path):
                 {"title": "B", "url": "https://b.example", "content": "b", "raw_content": "full b"},
             ]
         },
-        "llm": {"prices": {"offers": [{"candidate_id": 1, "same_product": True, "price_text": "35 €"}]}},
+        "llm": {
+            "prices": {"offers": [{"candidate_id": 1, "same_product": True, "price_text": "35 €"}]},
+            "resolve": {
+                "is_product_page": True, "title": "Linen shirt", "brand": None, "category": None,
+                "color": None, "sku": None, "price_text": "39,90 €", "image_url": None,
+            },
+        },
     }
     (tmp_path / "linen-shirt.json").write_text(json.dumps(recording), encoding="utf-8")
     return Fixtures(tmp_path)
@@ -131,3 +137,23 @@ async def test_recording_clips_text_and_replays_exactly_what_the_agents_saw(tmp_
     assert replayed_pages[origin] == pages[origin]
     assert "https://down.example/x" not in replayed_pages
     assert replayed_answer == answer
+
+
+async def test_a_paced_demo_answers_the_slower_steps_later(fixtures):
+    waits = []
+
+    async def note(seconds):
+        waits.append(seconds)
+
+    client = RecordedLLMClient(fixtures, pace_seconds=1.0, sleep=note)
+    await client.generate(task="resolve", subject=PRODUCT_URL, system="", prompt="", schema=ProductExtraction)
+    await client.generate(task="prices", subject=PRODUCT_URL, system="", prompt="", schema=OfferProposals)
+    assert len(waits) == 2 and waits[0] < waits[1]  # the product first, the prices last, as in a live run
+
+
+async def test_an_unpaced_replay_never_waits(fixtures):
+    async def refuse(seconds):
+        raise AssertionError("an unpaced replay must not wait")
+
+    client = RecordedLLMClient(fixtures, sleep=refuse)
+    await client.generate(task="prices", subject=PRODUCT_URL, system="", prompt="", schema=OfferProposals)

@@ -7,8 +7,9 @@ runs for real. Only the network is replaced.
 """
 from __future__ import annotations
 
+import asyncio
 import json
-from collections.abc import Sequence
+from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -95,16 +96,31 @@ class RecordedSearchClient:
         return pages
 
 
-class RecordedLLMClient:
-    """Answers structured requests from the recordings."""
+# How long each step takes, relative to the others, in a live analysis: the product is found first,
+# then the details, reviews and prices arrive one after another.
+_TASK_PACE = {"resolve": 1.4, "identify": 1.4, "specs": 1.6, "reviews": 2.6, "prices": 3.2}
 
-    def __init__(self, fixtures: Fixtures) -> None:
+
+class RecordedLLMClient:
+    """Answers structured requests from the recordings.
+
+    A recording answers at once. With ``pace_seconds`` the answers arrive at a pace like the live
+    service's, so a demo shows the search the way a shopper would see it; tests replay at once.
+    """
+
+    def __init__(
+        self, fixtures: Fixtures, *, pace_seconds: float = 0.0, sleep: Callable[[float], Awaitable[None]] = asyncio.sleep
+    ) -> None:
         self._fixtures = fixtures
+        self._pace = pace_seconds
+        self._sleep = sleep
 
     async def generate(self, *, task: str, subject: str, system: str, prompt: str, schema: type[T]) -> T:
         answer = self._fixtures.answer(task, subject)
         if answer is None:
             raise DemoDataMissing()
+        if self._pace > 0:
+            await self._sleep(self._pace * _TASK_PACE.get(task, 1.0))
         return schema.model_validate(answer)
 
 

@@ -20,4 +20,4 @@ def build_clients(settings: Settings, fixtures: Fixtures | None = None) -> tuple
             ),
         )
     fixtures = fixtures if fixtures is not None else Fixtures(settings.fixtures_dir)
-    return RecordedSearchClient(fixtures), RecordedLLMClient(fixtures)
+    return RecordedSearchClient(fixtures), RecordedLLMClient(fixtures, pace_seconds=settings.demo_pace_ms / 1000)

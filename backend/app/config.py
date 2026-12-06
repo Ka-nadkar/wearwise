@@ -23,6 +23,9 @@ REPO_ROOT = APP_DIR.parent.parent
 # A pasted link fans out into four model calls, so the slow models made one analysis take minutes.
 DEFAULT_MODEL = "gemini-3.6-flash"
 DEFAULT_FALLBACK_MODELS = ("gemini-3.5-flash", "gemini-3.5-flash-lite")
+# A demo replays recordings, which would answer at once. Pacing them makes a demo analysis take
+# about four seconds, so the search can be seen as a shopper would see it. DEMO_PACE_MS=0 turns it off.
+DEFAULT_DEMO_PACE_MS = 900
 _SQLITE_PREFIX = "sqlite:///"
 
 
@@ -40,6 +43,7 @@ class Settings:
     database_url: str = f"{_SQLITE_PREFIX}{(REPO_ROOT / 'data' / 'wearwise.db').as_posix()}"
     cache_ttl_seconds: int = 900
     max_concurrent_llm_calls: int = 3
+    demo_pace_ms: int = 0  # the unit of the demo's pace; load_settings gives a running app DEFAULT_DEMO_PACE_MS
     static_dir: Path = APP_DIR / "static"
     fixtures_dir: Path = APP_DIR / "fixtures"
 
@@ -108,4 +112,5 @@ def load_settings(environ: Mapping[str, str] | None = None) -> Settings:
         database_url=_absolute_sqlite_url(env.get("DATABASE_URL", "").strip() or defaults.database_url),
         cache_ttl_seconds=_integer(env, "CACHE_TTL_SECONDS", defaults.cache_ttl_seconds, minimum=0),
         max_concurrent_llm_calls=_integer(env, "MAX_CONCURRENT_LLM_CALLS", defaults.max_concurrent_llm_calls),
+        demo_pace_ms=_integer(env, "DEMO_PACE_MS", DEFAULT_DEMO_PACE_MS, minimum=0),
     )

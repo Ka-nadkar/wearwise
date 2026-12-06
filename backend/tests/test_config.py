@@ -1,7 +1,7 @@
 """Tests for how settings and the run mode are derived from the environment."""
 import pytest
 
-from app.config import DEFAULT_FALLBACK_MODELS, DEFAULT_MODEL, REPO_ROOT, ConfigError, load_settings
+from app.config import DEFAULT_DEMO_PACE_MS, DEFAULT_FALLBACK_MODELS, DEFAULT_MODEL, REPO_ROOT, ConfigError, load_settings
 
 KEYS = {"TAVILY_API_KEY": "tvly-test", "GEMINI_API_KEY": "gem-test"}
 
@@ -62,3 +62,10 @@ def test_numbers_are_parsed_and_validated():
         load_settings({"CACHE_TTL_SECONDS": "soon"})
     with pytest.raises(ConfigError, match="MAX_CONCURRENT_LLM_CALLS"):
         load_settings({"MAX_CONCURRENT_LLM_CALLS": "0"})
+
+
+def test_a_running_demo_is_paced_unless_switched_off():
+    assert load_settings({}).demo_pace_ms == DEFAULT_DEMO_PACE_MS
+    assert load_settings({"DEMO_PACE_MS": "0"}).demo_pace_ms == 0
+    with pytest.raises(ConfigError, match="DEMO_PACE_MS"):
+        load_settings({"DEMO_PACE_MS": "-5"})
